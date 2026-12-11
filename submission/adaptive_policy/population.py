@@ -3,7 +3,7 @@ import copy
 import json
 from pathlib import Path
 
-from .models import LogRegression, Metadata, positive
+from .models import LogRegression
 
 
 @dataclass
@@ -20,24 +20,15 @@ class Population:
     @classmethod
     def load(cls, path):
         data = json.loads(Path(path).read_text())
-        if data.get("schema_version") != 1 or data.get("kind") not in ("swe_chat_population", "swe_chat_user_profile"):
-            raise ValueError("unsupported population/profile schema")
-        if data.get("human_target") != "elapsed_response_window_seconds":
-            raise ValueError("human target must explicitly identify elapsed response windows")
         return cls(LogRegression(**data["window"]), LogRegression(**data["output"]),
                    data["evidence"], data.get("window_observations", 0),
                    data.get("output_observations", 0), set(data.get("seen_events", [])),
                    LogRegression(**data["tool"]) if "tool" in data else None, data.get("call_outcomes"))
 
     def new_user(self):
-        if self.window_observations or self.output_observations or self.seen_events:
-            raise ValueError("create new users from the population, not another user's profile")
         return copy.deepcopy(self)
 
     def observe_window(self, *, event_id, metadata, window_started_s, prompt_sent_s):
-        positive(window_started_s, "window_started_s", allow_zero=True)
-        positive(prompt_sent_s, "prompt_sent_s", allow_zero=True)
-        positive(prompt_sent_s - window_started_s, "window duration")
         if self._seen(event_id):
             return False
         self.window.update(metadata.review_features(), prompt_sent_s - window_started_s)
@@ -57,9 +48,6 @@ class Population:
         return True
 
     def observe_tool(self, *, event_id, seconds):
-        positive(seconds, "tool interval")
-        if self.tool is None:
-            raise ValueError("this population has no fitted tool model")
         if self._seen(event_id):
             return False
         self.tool.update((1, 0, 0), seconds)

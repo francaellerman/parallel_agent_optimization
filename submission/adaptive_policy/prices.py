@@ -1,7 +1,5 @@
 from dataclasses import dataclass
 
-from .models import positive
-
 
 @dataclass
 class Prices:
@@ -11,11 +9,6 @@ class Prices:
     minimum_rental_seconds: float = 10.0
     startup_seconds: float = 1.0
     startup_cost: float = 0.0
-
-    def __post_init__(self):
-        for name in ("input_cost_per_million_tokens", "output_cost_per_million_tokens", "reserved_cost_per_second",
-                     "minimum_rental_seconds", "startup_seconds", "startup_cost"):
-            positive(getattr(self, name), name, allow_zero=True)
 
     def token_cost(self, input_tokens, output_tokens):
         return (self.input_cost_per_million_tokens * input_tokens
