@@ -4,7 +4,7 @@ import itertools
 import json
 import math
 
-from .models import Metadata, ServiceModel, positive
+from .models import Metadata, ServiceModel
 from .prices import Prices
 
 
@@ -88,22 +88,6 @@ class SessionSnapshot:
     spent: float = 0.
     committed: float = 0.
 
-    def __post_init__(self):
-        for name in ('now', 'budget', 'spent', 'committed'):
-            positive(getattr(self, name), name, allow_zero=True)
-        agents = {a.agent_id: a for a in self.agents}
-        if len(agents) != len(self.agents) or not 1 <= len(agents) <= 4:
-            raise ValueError('expected one to four distinct agents')
-        if {s.backend_id for s in self.services} != {'shared', 'reserved'}:
-            raise ValueError('expected shared and reserved services')
-        if len({r.request_id for r in self.requests}) != len(self.requests):
-            raise ValueError('duplicate request ID')
-        if len({r.agent_id for r in self.requests}) != len(self.requests):
-            raise ValueError('one current request per agent')
-        for r in self.requests:
-            if agents[r.agent_id].current_request_id != r.request_id:
-                raise ValueError('request/agent identity mismatch')
-
     def fingerprint(self):
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
 
@@ -154,50 +138,32 @@ class RoutingPolicy:
     def __init__(self, population, service=None, prices=None, *, workload=None, online=True,
                  min_gain_s=.5, min_gain_fraction=.10, max_wait_s=30., seconds_per_dollar=1000.,
                  background_input=500, background_output=180, watchdog_s=.5, mode='adaptive'):
-        if mode not in ('adaptive', 'shared', 'reserved', 'threshold'):
-            raise ValueError('invalid routing mode')
         self.mode = mode
         self.population, self.workload, self.online = population, workload, online
         self.service, self.prices = service or ServiceModel(), prices or Prices()
-        for name, value in (('min_gain_s', min_gain_s), ('min_gain_fraction', min_gain_fraction),
-                            ('seconds_per_dollar', seconds_per_dollar)):
-            positive(value, name, allow_zero=True)
-        positive(max_wait_s, 'max_wait_s')
-        positive(watchdog_s, 'watchdog_s')
         self.min_gain_s, self.min_gain_fraction = min_gain_s, min_gain_fraction
         self.max_wait_s, self.weight, self.watchdog_s = max_wait_s, seconds_per_dollar, watchdog_s
         self.background_input, self.background_output = background_input, background_output
-        self.session_id = None
         self.seen, self.reserved_queue = set(), set()
 
     def observe(self, state, events):
-        if self.session_id is not None and self.session_id != state.session_id:
-            raise ValueError('use a separate policy/profile for each session')
-        self.session_id = state.session_id
-        agents = {a.agent_id for a in state.agents}
         for e in events:
             key = state.session_id + ':' + e.event_id
             if key in self.seen:
                 continue
-            if not e.event_id or e.agent_id not in agents or not 0 <= e.ended_at <= state.now:
-                raise ValueError('invalid completed observation')
             if e.kind == 'request_completed':
                 if e.finish_reason not in ('stop', 'length') or not 0 < e.output_tokens <= e.metadata.max_output_tokens:
-                    raise ValueError('only successful responses train the output model')
+                    continue
                 if self.online:
                     self.population.observe_output(event_id=key, metadata=e.metadata, output_tokens=e.output_tokens,
                                                    truncated=e.finish_reason == 'length')
             elif e.kind == 'human_window_completed':
-                if e.metadata is None or e.started_at is None or not 0 <= e.started_at < e.ended_at:
-                    raise ValueError('invalid human window')
                 if self.online:
                     self.population.observe_window(event_id=key, metadata=e.metadata,
                                                    window_started_s=e.started_at, prompt_sent_s=e.ended_at)
             elif e.kind in ('task_finished', 'task_continued'):
                 if self.online and self.workload is not None:
                     self.workload.observe(e.kind == 'task_finished')
-            else:
-                raise ValueError('unknown observation kind')
             self.seen.add(key)
 
     def remaining(self, r, scale=1., maximum=False):
