@@ -4,7 +4,7 @@
 Reads only session_id, timestamp and turn_type, which active.py and trend.py use
 to find when each session was active.
 
-Usage: python analysis/swechat_parallelism/extract_conversation_times.py \
+Usage: python find_parallel/extract_conversation_times.py \
            data/swechat/conversations.parquet data/swechat/conv_min.parquet
 """
 

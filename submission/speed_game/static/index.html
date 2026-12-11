@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed game: three agents, one human</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #fcfcfb; --panel: #ffffff; --ink: #0b0b0b; --ink2: #52514e; --line: #e2e1dc; --grid: #ecebe7;
+    --c1: #257de0; --c2: #f47230; --c3: #00b894; --accent: #257de0; --warn: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg: #191919; --panel: #222221; --ink: #efefef; --ink2: #9c9c9c; --line: #383835;
+            --grid: #2c2c2a; --c1: #338ced; --c2: #e76624; --c3: #00a888; --accent: #338ced;
+            --warn: #f0834a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 3; background: var(--bg); border-bottom: 1px solid var(--line);
+           padding: 10px 20px; display: flex; gap: 16px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0; }
+  #clock { font-variant-numeric: tabular-nums; color: var(--ink2); }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           padding: 7px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  .muted { color: var(--ink2); font-size: 13px; }
+  .hidden { display: none !important; }
+
+  /* agents -> queue -> you */
+  .flow { display: grid; grid-template-columns: 1fr 28px 220px 28px 1.4fr; align-items: start; }
+  @media (max-width: 900px) { .flow { grid-template-columns: 1fr; } .arrow { display: none; } }
+  .arrow { color: var(--ink2); font-size: 20px; text-align: center; padding-top: 34px; }
+  .col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); margin: 0 0 10px; font-weight: 600; }
+  .count { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--grid); color: var(--ink);
+           text-align: center; margin-left: 4px; letter-spacing: 0; }
+  .count.alert { background: var(--warn); color: #fff; }
+
+  .worker { border-left: 4px solid var(--c); padding: 6px 10px; margin-bottom: 10px; }
+  .worker .top { display: flex; justify-content: space-between; font-size: 14px; }
+  .worker .top small { color: var(--ink2); }
+  .worker .doing { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+  .bar { height: 4px; background: var(--grid); border-radius: 2px; overflow: hidden; margin-top: 5px; }
+  .bar i { display: block; height: 100%; background: var(--c); }
+
+  .stack { display: flex; flex-direction: column; gap: 8px; min-height: 260px; padding: 8px; border: 2px dashed var(--line);
+           border-radius: 12px; }
+  .ticket { background: color-mix(in srgb, var(--c) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
+            border-left: 6px solid var(--c); border-radius: 8px; padding: 8px 10px; }
+  .ticket b { display: block; font-size: 14px; }
+  .ticket small { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ticket.new { animation: drop .35s ease-out; }
+  @keyframes drop { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .stack .empty { color: var(--ink2); font-size: 13px; text-align: center; margin: auto; }
+
+  .you { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-height: 260px; }
+  .you .from { font-size: 13px; color: var(--ink2); display: flex; justify-content: space-between; }
+  .you .from b { color: var(--ink); }
+  .ask { border-left: 4px solid var(--c); padding: 2px 12px; margin: 10px 0 12px; }
+  .ask .q { font-weight: 600; margin-top: 6px; }
+  textarea { width: 100%; min-height: 70px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+             border-radius: 8px; padding: 8px; resize: vertical; }
+  .pick { margin-top: 12px; font-size: 13px; font-weight: 600; }
+  .tiers { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; margin: 8px 0 14px; }
+  .tier { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border: 2px solid var(--line); }
+  .tier .big { font-size: 17px; font-weight: 600; }
+  .tier small { color: var(--ink2); font-size: 12px; }
+  .tier.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+  .tiers.nudge .tier { animation: nudge .4s; }
+  @keyframes nudge { 30% { transform: translateY(-3px); } }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .idle { color: var(--ink2); text-align: center; padding-top: 80px; }
+
+  /* game chooser */
+  #choose h2 { margin: 6px 0 4px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+  .game { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
+          flex-direction: column; gap: 8px; }
+  .game h3 { margin: 0; font-size: 17px; }
+  .game p { margin: 0; color: var(--ink2); font-size: 14px; }
+  .game .chains { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .game .chain { display: flex; align-items: center; gap: 8px; }
+  .game .chain span:first-child { width: 110px; }
+  .game .dots { display: flex; gap: 3px; }
+  .game .dots i { width: 14px; height: 8px; border-radius: 2px; background: var(--c); }
+  .game button { align-self: flex-start; margin-top: 4px; }
+
+  /* results */
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink2); font-weight: 500; }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .headline { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 14px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 170px; }
+  .tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .l { font-size: 12px; color: var(--ink2); }
+  svg text { fill: var(--ink2); font-size: 11px; }
+  svg .lane-label { fill: var(--ink); font-size: 12px; }
+  #tip { position: fixed; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+         border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px #0002; display: none; z-index: 5; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Three agents, one human</h1>
+  <span id="clock">0:00</span>
+  <span style="flex:1"></span>
+  <button id="reset">Reset</button>
+</header>
+<main>
+  <section id="choose" class="hidden">
+    <h2>Pick a game</h2>
+    <p class="muted">Three agents work for you at once. Each one stops to ask you questions, and you answer one at a time,
+      oldest first. With every answer you choose how fast that agent works on its next step: faster costs more.</p>
+    <div class="games" id="games"></div>
+  </section>
+
+  <section id="game" class="flow">
+    <div class="col"><h3>Agents at work</h3><div id="working"></div><div id="finished" class="muted"></div></div>
+    <div class="arrow">→</div>
+    <div class="col"><h3>Your queue <span class="count" id="qcount">0</span></h3><div class="stack" id="queue"></div></div>
+    <div class="arrow">→</div>
+    <div class="col"><h3>You</h3><div class="you" id="you"></div></div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="row"><h2 style="margin:0">Your game vs. the best possible speeds</h2>
+      <button id="play" class="primary">Replay the best speeds</button></div>
+    <p class="muted" id="s0"></p>
+    <div class="headline" id="tiles"></div>
+    <div class="panel"><div id="timeline"></div>
+      <p class="muted" style="margin:6px 0 0">Bars: an agent researching and writing a question (hover for its speed and price; darker = faster).
+        You: answering, colored by agent; gaps are you idle. Line under each run: questions waiting for you.</p></div>
+    <div class="panel" style="margin-top:12px"><table id="table"></table>
+      <p class="muted" id="notes" style="margin:8px 0 0"></p></div>
+  </section>
+</main>
+<div id="tip"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const SLOTS = ["var(--c1)", "var(--c2)", "var(--c3)"];
+let COLOR = {};                                   // agent id -> color, by the agent's position in its game
+const setColors = agents => { COLOR = {}; agents.forEach((a, i) => COLOR[a.id] = SLOTS[i % SLOTS.length]); };
+const priceWith = r => s => r / (1 + r - s);      // price multiple at s x the base speed (pricing.PriceCurve)
+let TINFO = [], curveR = 1.4533, ABS = false;      // the game's speed buttons; absolute = speeds shown in tok/s
+const price = s => { const x = TINFO.find(x => Math.abs(x.t - s) < 1e-6); return x ? x.price : priceWith(curveR)(s); };
+const setGame = (tiers, r, absolute) => { TINFO = tiers; curveR = r; ABS = absolute; };
+const spd = (speed, base) => ABS ? `${speed.toFixed(0)} tok/s` : `${(speed / base).toFixed(1)}×`;
+const usd = x => x.tokens * x.dollars_per_m_tokens / 1e6;     // $ for the whole game
+const money = v => `$${v.toFixed(3)}`;               // token cost in dollars, always 3 decimals
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+let ws, S = null, clockAt = 0, clockRecv = 0, tier = null, results = null, shownQueue = [], searching = false;
+const gameNow = () => !S || !S.started ? 0 : clockAt + (performance.now() - clockRecv) / 1000 * S.time_scale;
+const agent = id => S.agents.find(a => a.id === id);
+const name = id => agent(id).name;
+
+function apply(ev) {
+  if (ev.now != null) { clockAt = ev.now; clockRecv = performance.now(); }
+  switch (ev.type) {
+    case "snapshot": S = ev; results = ev.results; tier = null; $("you").dataset.key = ""; shownQueue = []; searching = false;
+      setColors(S.agents); setGame(S.scenario.tiers, S.scenario.price.r, S.scenario.absolute); break;
+    case "searching": searching = true; break;
+    case "output_start": S.started = true; Object.assign(agent(ev.agent), {status: "writing", output: ev.output}); break;
+    case "arrived": agent(ev.agent).status = "waiting"; S.queue = ev.queue; break;
+    case "current": S.current = ev.current; S.queue = ev.queue; tier = null; break;
+    case "replied": if (S.current && S.current.agent === ev.agent && S.current.idx === ev.idx) S.current = null; break;
+    case "agent_done": Object.assign(agent(ev.agent), {status: "done", output: null}); break;
+    case "results": results = ev.results; break;
+    case "error": alert(ev.message); break;
+  }
+  render();
+}
+
+function render() {
+  if (!S) return;
+  $("title").textContent = S.started || results ? S.scenario.title : "Three agents, one human";
+  $("choose").classList.toggle("hidden", S.started || !!results);
+  if (!S.started && !results) { renderChoose(); $("game").classList.add("hidden"); $("results").classList.add("hidden"); return; }
+  $("game").classList.toggle("hidden", !!results);
+  $("results").classList.toggle("hidden", !results);
+  if (results) { renderResults(); return; }
+  renderWorking(); renderQueue(); renderYou(); $("clock").textContent = fmtT(gameNow());
+}
+
+// ------------------------------------------------------------------ choosing a game
+function renderChoose() {
+  if ($("games").dataset.built) return;
+  $("games").dataset.built = "1";
+  $("games").innerHTML = S.scenarios.map(g => `<div class="game"><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p>
+      <div class="chains">${g.agents.map((a, i) => `<div class="chain" style="--c:${SLOTS[i % SLOTS.length]}">
+        <span>${esc(a.name)}</span><span class="dots">${"<i></i>".repeat(a.turns)}</span>
+        <span class="muted">${a.turns - 1} question${a.turns > 2 ? "s" : ""} + confirm</span></div>`).join("")}</div>
+      <button class="primary" data-g="${g.id}">Play</button></div>`).join("");
+  $("games").querySelectorAll("button").forEach(b => b.onclick = () => ws.send(JSON.stringify({type: "start", scenario: b.dataset.g})));
+}
+
+// ------------------------------------------------------------------ agents at work
+function doing(o, now) {                           // one line: what the agent is doing right now
+  const p = o.pieces.filter(p => p.start <= now).pop();
+  if (!p) return "";
+  if (p.kind === "think") return "thinking…";
+  if (p.kind === "call") return `▸ ${p.text}`;
+  if (p.kind === "result") return now < p.end ? `waiting for the tool… ${(p.end - now).toFixed(0)} s` : `→ ${p.text}`;
+  if (p.kind === "write") return now < p.end
+    ? `✎ writing ${p.text}… ${Math.round(p.tokens * (now - p.start) / (p.end - p.start)).toLocaleString()} / ${p.tokens.toLocaleString()} tokens`
+    : `✓ wrote ${p.text}`;
+  return "writing a question for you…";
+}
+
+function renderWorking() {
+  const now = gameNow(), writing = S.agents.filter(a => a.status === "writing" && a.output);
+  $("working").innerHTML = writing.length ? writing.map(a => {
+      const o = a.output, frac = Math.min(1, Math.max(0, (now - o.start) / (o.end - o.start)));
+      return `<div class="worker" style="--c:${COLOR[a.id]}"><div class="top"><b>${esc(a.name)}</b>
+        <small>${spd(o.speed, S.base_speed)} · ~${Math.max(0, o.end - now).toFixed(0)} s</small></div>
+        <div class="bar"><i style="width:${(100 * frac).toFixed(1)}%"></i></div>
+        <div class="doing">${esc(doing(o, now))}</div></div>`;
+    }).join("") : `<p class="muted">No agent is working: they're all waiting for you.</p>`;
+  const done = S.agents.filter(a => a.status === "done").map(a => a.name);
+  $("finished").textContent = done.length ? `Finished: ${done.join(", ")}` : "";
+}
+
+// ------------------------------------------------------------------ the queue
+function renderQueue() {
+  const now = gameNow(), keys = S.queue.map(q => `${q.agent}/${q.idx}`);
+  $("qcount").textContent = S.queue.length;
+  $("qcount").classList.toggle("alert", S.queue.length > 1);
+  if (keys.join() !== shownQueue.join()) {           // rebuild only when the queue changes, animating new arrivals
+    $("queue").innerHTML = S.queue.length ? S.queue.map((q, i) => `<div class="ticket ${shownQueue.includes(keys[i]) ? "" : "new"}"
+        style="--c:${COLOR[q.agent]}"><b>${esc(name(q.agent))}</b>
+        <small>${q.final ? "to confirm" : "question " + (q.idx + 1)} · waiting <span data-arrive="${q.arrive}"></span></small></div>`).join("")
+      : `<div class="empty">${S.started ? "Empty" : ""}</div>`;
+    shownQueue = keys;
+  }
+  $("queue").querySelectorAll("[data-arrive]").forEach(el => el.textContent = `${Math.max(0, now - +el.dataset.arrive).toFixed(0)} s`);
+}
+
+// ------------------------------------------------------------------ you
+function renderYou() {
+  const c = S.current, el = $("you");
+  if (!c) {
+    el.dataset.key = "";
+    el.innerHTML = !S.started ? `<div class="idle">Questions from the agents will appear here, one at a time.</div>`
+      : S.agents.every(a => a.status === "done") ? `<div class="idle">All done!<br>Trying every combination of speeds for your game…
+          ${S.scenario.goal === "same_time" ? "<br>(about 15 seconds)" : ""}</div>`
+      : `<div class="idle">Nothing to answer right now.<br>Waiting for the agents…</div>`;
+    return;
+  }
+  if (el.dataset.key === `${c.agent}/${c.idx}`) { renderTimer(); return; }
+  el.dataset.key = `${c.agent}/${c.idx}`;
+  const head = `<div class="from"><span><b>${esc(name(c.agent))}</b> · ${c.final ? "to confirm" : `question ${c.idx + 1} of ${agent(c.agent).turns - 1}`}</span>
+    <span id="timer"></span></div>
+    <div class="ask" style="--c:${COLOR[c.agent]}">${esc(c.message)}<div class="q">${esc(c.question)}</div></div>`;
+  const [yesL, yesT] = S.scenario.final_yes, [noL, noT] = S.scenario.final_no;
+  el.innerHTML = c.final ? head + `<div class="actions"><button id="no">${esc(noL)}</button><button class="primary" id="yes">${esc(yesL)}</button></div>` :
+    head + `<textarea id="reply" placeholder="Your answer…"></textarea>
+    <div class="pick">How fast should ${esc(name(c.agent))} work on its next step?</div>
+    <div class="tiers" id="tiers"></div>
+    <div class="actions"><button class="primary" id="send" disabled>Pick a speed</button></div>`;
+  if (c.final) {
+    $("yes").onclick = () => send(yesT);
+    $("no").onclick = () => send(noT);
+  } else {
+    $("send").onclick = () => send($("reply").value.trim());
+    $("reply").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("reply").value.trim()); } });
+    $("reply").addEventListener("input", renderSend);
+    $("reply").focus();
+    renderTiers();
+  }
+  renderTimer();
+}
+
+function renderTiers() {                           // no tier is selected until the player picks one
+  $("tiers").style.setProperty("--n", TINFO.length);
+  $("tiers").innerHTML = TINFO.map(x => `<button class="tier ${x.t === tier ? "on" : ""}" data-t="${x.t}">
+      <span class="big">${esc(x.label)}</span>${x.sub.split(" · ").map(t => `<small>${esc(t)}</small>`).join("")}</button>`).join("");
+  $("tiers").querySelectorAll("button").forEach(b => b.onclick = () => { tier = +b.dataset.t; renderTiers(); renderSend(); });
+  renderSend();
+}
+
+function renderSend() {
+  const b = $("send"); if (!b) return;
+  const text = $("reply").value.trim();
+  b.disabled = tier == null || !text;
+  b.textContent = tier == null ? "Pick a speed" : !text ? "Write an answer" : "Send";
+}
+
+function renderTimer() {
+  if ($("timer") && S.current) $("timer").textContent = `${Math.max(0, gameNow() - S.current.start).toFixed(0)} s`;
+}
+
+function send(text) {
+  const c = S.current;
+  if (!c || !text) return;
+  if (!c.final && tier == null) {                  // make the choice impossible to miss
+    $("tiers").classList.remove("nudge"); void $("tiers").offsetWidth; $("tiers").classList.add("nudge"); return;
+  }
+  ws.send(JSON.stringify({type: "reply", agent: c.agent, idx: c.idx, text, tier: c.final ? 1.0 : tier}));
+}
+
+// ------------------------------------------------------------------ results
+let NAMES = {player: "Your choices", optimal: "Best speeds", all_1x: "Everything at 1×"};
+let playhead = null, playStart = 0;
+const signed = (v, unit) => `${v >= 0 ? "−" : "+"}${Math.abs(v).toFixed(0)}${unit}`;
+
+function renderResults() {
+  const r = results, m = r.metrics, sv = r.savings_vs_player, ref = m.all_1x;
+  setColors(r.agents); setGame(r.tier_info || TINFO, r.price.r, r.goal === "same_time");
+  if (r.goal === "same_time") { renderSameTime(r); drawTimeline(playhead); return; }
+  NAMES = {player: "Your choices", optimal: "Best speeds", all_1x: "Everything at 1×"};
+  $("s0").innerHTML = `After your game, every combination of the four speeds for all ${r.blocks} agent steps
+    (${r.combinations.toLocaleString()} combinations) was replayed with <b>your own answer times</b>, keeping the one with the lowest
+    cost ÷ cost(all 1×) + w × time ÷ time(all 1×), with w = ${r.w}: making the session 10% longer
+    is worth saving ${(10 * r.w).toFixed(0)}% of the token cost. It knows in hindsight how long you took on each question,
+    so it's the best any choice of speeds could have done in this game.`;
+  $("tiles").innerHTML = [
+    [signed(sv.time_s, " s"), `total time vs. your choices (${fmtT(m.optimal.total_s)} vs ${fmtT(m.player.total_s)})`],
+    [signed(sv.cost_pct, "%"), `token cost vs. your choices ($${m.optimal.dollars_per_m_tokens.toFixed(3)} vs $${m.player.dollars_per_m_tokens.toFixed(3)} per M)`],
+    [`${m.optimal.human_idle_s.toFixed(0)} s`, `you idle with the best speeds (${m.player.human_idle_s.toFixed(0)} s in your game)`],
+  ].map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const vsRef = (x, y) => `${x >= y ? "+" : "−"}${Math.abs(100 * (x - y) / y).toFixed(0)}%`;
+  const mix = tiers => { const c = {}; Object.values(tiers).forEach(t => c[t] = (c[t] || 0) + 1);
+    return S.tiers.filter(t => c[t]).map(t => `${c[t]} at ${t}×`).join(", "); };
+  $("table").innerHTML = `<tr><th>Run</th><th>Total time</th><th>You idle</th><th>Questions waiting (sum)</th>
+      <th>Avg speed</th><th>Avg price / M tokens</th><th>Cost vs. yours</th></tr>` +
+    ["player", "optimal", "all_1x"].map(k => `<tr><td>${NAMES[k]}</td><td>${fmtT(m[k].total_s)}</td>
+      <td>${m[k].human_idle_s.toFixed(0)} s</td><td>${m[k].agent_wait_s.toFixed(0)} s</td><td>${(m[k].mean_speed / r.base_speed).toFixed(2)}×</td>
+      <td>$${m[k].dollars_per_m_tokens.toFixed(3)}</td><td>${k === "player" ? "–" : vsRef(m[k].cost_units, m.player.cost_units)}</td></tr>`).join("") +
+    `<tr><th colspan="7" style="text-align:left;padding-top:16px">Best speeds for other time weights w (time and cost vs. everything at 1×)</th></tr>` +
+    r.sweep.map(x => `<tr><td>w = ${x.w}${x.w === r.w ? " (used above)" : ""}</td><td>${fmtT(x.total_s)} (${vsRef(x.total_s, ref.total_s)})</td>
+      <td colspan="4" style="text-align:left">blocks: ${mix(x.tiers)}</td><td>${vsRef(x.cost_units, ref.cost_units)}</td></tr>`).join("");
+  $("notes").textContent = `Prices: ${r.price.source}. At s × the base speed (1× = ${r.base_speed} tok/s here) a token costs ` +
+    `m(s) = r/(1+r−s) times the base price, r = ${r.price.r.toFixed(2)}: 0.5× = ${price(0.5).toFixed(2)}, 1.4× = ${price(1.4).toFixed(2)}, ` +
+    `1.8× = ${price(1.8).toFixed(2)}. Tool calls take the same time at any speed.`;
+  drawTimeline(playhead);
+}
+
+function renderSameTime(r) {                     // goal: the cheapest speeds that finish no later than all at 1x
+  const m = r.metrics, base = `${r.base_speed.toFixed(0)} tok/s`, oneX = TINFO.find(x => x.t === 1);
+  NAMES = {player: "Your choices", optimal: "Best speeds", all_1x: `Everything at ${base}`};
+  const pct = (x, y) => `${x >= y ? "+" : "−"}${Math.abs(100 * (x - y) / y).toFixed(0)}%`;
+  const you = r.same_as_you;
+  $("s0").innerHTML = `After your game, every combination of the ${TINFO.length} speeds for all ${r.blocks} agent steps
+    (${r.combinations.toLocaleString()} combinations) was replayed with <b>your own answer times</b>. <b>Best speeds</b> is the
+    cheapest combination that finishes <b>no later than running every step at ${base}</b> (${esc(oneX.sub.split(" · ")[0])}).
+    It knows in hindsight how long you took on each question, so it's the most any choice of speeds could have saved.`;
+  $("tiles").innerHTML = [
+    [`−${r.savings_vs_1x.cost_pct.toFixed(0)}%`, `token cost vs. everything at ${base} (${money(usd(m.optimal))} vs ${money(usd(m.all_1x))} for this game)`],
+    [fmtT(m.optimal.total_s), `finish with the best speeds (everything at ${base}: ${fmtT(m.all_1x.total_s)})`],
+    [pct(you.cost_units, m.player.cost_units), `cost of finishing exactly when you did, with the best speeds (${money(usd(m.player)) } in your game)`],
+  ].map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const costOf = units => units * r.price.base_price_per_m / 1e6;
+  $("table").innerHTML = `<tr><th>Run</th><th>Finish</th><th>You idle</th><th>Questions waiting (sum)</th>
+      <th>Avg speed</th><th>Token cost</th><th>Cost vs. all at ${base}</th></tr>` +
+    ["player", "optimal", "all_1x"].map(k => `<tr><td>${NAMES[k]}</td><td>${fmtT(m[k].total_s)}</td>
+      <td>${m[k].human_idle_s.toFixed(0)} s</td><td>${m[k].agent_wait_s.toFixed(0)} s</td><td>${m[k].mean_speed.toFixed(0)} tok/s</td>
+      <td>${money(usd(m[k]))}</td><td>${k === "all_1x" ? "–" : pct(m[k].cost_units, m.all_1x.cost_units)}</td></tr>`).join("") +
+    `<tr><th colspan="7" style="text-align:left;padding-top:16px">Every step at one speed vs. the cheapest mix that finishes no later</th></tr>
+     <tr><th>Every step at</th><th>Finish</th><th colspan="2">Token cost</th><th>Cheapest mix: finish</th><th>Token cost</th><th>Saving</th></tr>` +
+    r.frontier.map((f, i) => `<tr><td>${esc(TINFO[i].label)} (${esc(TINFO[i].sub.split(" · ")[0])})</td><td>${fmtT(f.total_s)}</td>
+      <td colspan="2">${money(costOf(f.cost_units))}</td><td>${fmtT(f.best_total_s)}</td><td>${money(costOf(f.best_cost_units))}</td>
+      <td>${pct(f.best_cost_units, f.cost_units)}</td></tr>`).join("") +
+    `<tr><td>Your choices</td><td>${fmtT(m.player.total_s)}</td><td colspan="2">${money(usd(m.player))}</td>
+      <td>${fmtT(you.total_s)}</td><td>${money(costOf(you.cost_units))}</td><td>${pct(you.cost_units, m.player.cost_units)}</td></tr>`;
+  $("notes").textContent = `Prices: ${r.price.source}. Speeds: ` +
+    TINFO.map(x => `${x.label} = ${x.sub}`).join("; ") + `. Tool calls take the same time at any speed. ` +
+    `Dollar figures are for this one game; a service running many such sessions scales them up.`;
+}
+
+function drawTimeline(upTo) {
+  const r = results, lanes = [...r.agents.map(a => a.id), "human"];
+  const total = Math.max(r.metrics.player.total_s, r.metrics.optimal.total_s);
+  const W = Math.max(640, $("timeline").clientWidth || 900), left = 110, right = 16, laneH = 18, gap = 4;
+  const runH = lanes.length * (laneH + gap) + 34, H = 2 * runH + 26;
+  const vmax = TINFO.length ? Math.max(...TINFO.map(x => x.tok_s)) : 1.8 * r.base_speed;
+  const x = t => left + (W - left - right) * t / total;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Timeline of your game and the algorithm's replay">`;
+  for (let t = 0; t <= total; t += niceStep(total)) s += `<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H - 18}" stroke="var(--grid)"/>
+      <text x="${x(t)}" y="${H - 4}" text-anchor="middle">${fmtT(t)}</text>`;
+  ["player", "optimal"].forEach((k, ri) => {
+    const y0 = ri * runH, run = r.runs[k], lim = k === "optimal" && upTo != null ? upTo : Infinity;
+    s += `<text class="lane-label" x="0" y="${y0 + 12}" font-weight="600">${NAMES[k]}</text>`;
+    lanes.forEach((ln, li) => {
+      const y = y0 + 18 + li * (laneH + gap);
+      s += `<text class="lane-label" x="0" y="${y + 13}">${ln === "human" ? "You" : esc(r.agents.find(a => a.id === ln).name)}</text>`;
+      if (ln === "human") {
+        for (const v of run.reviews) if (v.start < lim) s += rect(x(v.start), y, x(Math.min(v.end, lim)) - x(v.start), laneH, COLOR[v.agent],
+          `You answering ${cityName(v.agent)} turn ${v.idx + 1}: ${(v.end - v.start).toFixed(1)} s · ${v.k_after} still waiting after`);
+      } else {
+        for (const o of run.outputs.filter(o => o.agent === ln)) if (o.start < lim) s += rect(x(o.start), y, x(Math.min(o.end, lim)) - x(o.start), laneH, COLOR[ln],
+          `${cityName(ln)} turn ${o.idx + 1}: ${o.tokens.toLocaleString()} tokens at ${o.speed.toFixed(1)} tok/s (${(o.speed / r.base_speed).toFixed(2)}×) + ${o.fixed_s.toFixed(0)} s of tool calls, ` +
+          `price ${price(o.speed / r.base_speed).toFixed(2)}× · ${fmtT(o.start)}–${fmtT(o.end)}`, 0.35 + 0.65 * Math.min(1, o.speed / vmax));
+      }
+    });
+    // messages waiting for the human (step line under the lanes)
+    const qy = y0 + 18 + lanes.length * (laneH + gap) + 2, qmax = 4, pts = [];
+    let prev = 0;
+    for (const [t, n] of run.queue) { if (t > lim) break; pts.push([x(t), qy + 10 - 10 * Math.min(prev, qmax) / qmax], [x(t), qy + 10 - 10 * Math.min(n, qmax) / qmax]); prev = n; }
+    if (pts.length) s += `<polyline fill="none" stroke="var(--ink2)" stroke-width="1.5" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+    if (upTo != null && k === "optimal") s += `<line x1="${x(upTo)}" x2="${x(upTo)}" y1="${y0}" y2="${y0 + runH - 10}" stroke="var(--ink)" stroke-width="2"/>`;
+  });
+  $("timeline").innerHTML = s + "</svg>";
+  $("timeline").querySelectorAll("[data-tip]").forEach(el => {
+    el.onmousemove = e => { const t = $("tip"); t.style.display = "block"; t.textContent = el.dataset.tip;
+      t.style.left = `${e.clientX + 12}px`; t.style.top = `${e.clientY + 12}px`; };
+    el.onmouseleave = () => $("tip").style.display = "none";
+  });
+}
+const cityName = id => results.agents.find(a => a.id === id).name;
+const rect = (x, y, w, h, c, tip, op = 1) => w <= 0 ? "" :
+  `<rect x="${x}" y="${y}" width="${Math.max(w - 2, 1)}" height="${h}" rx="3" fill="${c}" fill-opacity="${op}" data-tip="${esc(tip)}"/>`;
+const niceStep = total => [15, 30, 60, 120, 300, 600].find(s => total / s <= 10) || 1200;
+
+$("play").onclick = () => {                       // the algorithm's run, drawn as it happens, 12x real time
+  const total = results.metrics.optimal.total_s; playStart = performance.now(); playhead = 0;
+  const tick = () => { playhead = (performance.now() - playStart) / 1000 * 12;
+    if (playhead >= total) { playhead = null; drawTimeline(null); return; }
+    drawTimeline(playhead); requestAnimationFrame(tick); };
+  tick();
+};
+
+$("reset").onclick = () => { if (!S || (!S.started && !results) || confirm("Start over? The current game is discarded.")) ws.send(JSON.stringify({type: "reset"})); };
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onmessage = e => apply(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+setInterval(() => { if (S && S.started && !results) { renderWorking(); renderQueue(); renderTimer(); $("clock").textContent = fmtT(gameNow()); } }, 200);
+window.addEventListener("resize", () => results && drawTimeline(playhead));
+connect();
+</script>
+</body>
+</html>

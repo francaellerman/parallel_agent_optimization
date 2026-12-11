@@ -1,0 +1,1015 @@
+{
+ "scenario": "app",
+ "base_speed": 144.43057315246307,
+ "chat": [
+  {
+   "agent": "backend",
+   "role": "agent",
+   "idx": 0,
+   "text": "Data model drafted: users, habits and daily check-ins. Schedules are the open question: daily only is simple; custom schedules (like 3 times a week) need more logic everywhere. Daily habits only, or custom schedules too?",
+   "tokens": 3105,
+   "speed": 144.43057315246307
+  },
+  {
+   "agent": "qa_docs",
+   "role": "agent",
+   "idx": 0,
+   "text": "End-to-end tests pass (sign up, add a habit, check in, view history). The README can be written for people installing the app, or for developers who want to contribute. Who is the README for: users or contributors?",
+   "tokens": 3692,
+   "speed": 144.43057315246307
+  },
+  {
+   "agent": "frontend",
+   "role": "agent",
+   "idx": 0,
+   "text": "Screens built: home, habit editor and history. The home screen can open on today's checklist (fast to tick off) or a calendar heatmap (shows progress at a glance). Home screen: today's checklist, or the calendar heatmap?",
+   "tokens": 4494,
+   "speed": 144.43057315246307
+  },
+  {
+   "agent": "backend",
+   "role": "human",
+   "idx": 0,
+   "text": "custom schedules also"
+  },
+  {
+   "agent": "qa_docs",
+   "role": "human",
+   "idx": 0,
+   "text": "just for contributors"
+  },
+  {
+   "agent": "qa_docs",
+   "role": "agent",
+   "idx": 1,
+   "text": "README rewritten for your audience and the docs site is ready to publish. Publish the docs?",
+   "tokens": 1247,
+   "speed": 144.43057315246307
+  },
+  {
+   "agent": "backend",
+   "role": "agent",
+   "idx": 1,
+   "text": "API written and passing its first tests: create and edit habits, check in, list history. Next is sign-in: email magic links need no passwords; Google and Apple are one tap but add setup. Sign in with email links, or Google/Apple accounts?",
+   "tokens": 3911,
+   "speed": 144.43057315246307
+  },
+  {
+   "agent": "frontend",
+   "role": "human",
+   "idx": 0,
+   "text": "today's"
+  },
+  {
+   "agent": "qa_docs",
+   "role": "human",
+   "idx": 1,
+   "text": "Yes, ship it."
+  },
+  {
+   "agent": "frontend",
+   "role": "agent",
+   "idx": 1,
+   "text": "Frontend pull request ready, with your home screen choice. CI green. Merge the frontend?",
+   "tokens": 1646,
+   "speed": 170.76690949101882
+  },
+  {
+   "agent": "backend",
+   "role": "human",
+   "idx": 1,
+   "text": "google accounts"
+  },
+  {
+   "agent": "frontend",
+   "role": "human",
+   "idx": 1,
+   "text": "Yes, ship it."
+  },
+  {
+   "agent": "backend",
+   "role": "agent",
+   "idx": 2,
+   "text": "Streaks and reminders are working. When someone misses a day, the streak can reset to zero, or they can use one 'freeze' a week to keep it. Reset streaks on a missed day, or allow one freeze a week?",
+   "tokens": 3493,
+   "speed": 144.43057315246307
+  },
+  {
+   "agent": "backend",
+   "role": "human",
+   "idx": 2,
+   "text": "no freezes!"
+  },
+  {
+   "agent": "backend",
+   "role": "agent",
+   "idx": 3,
+   "text": "Edge cases covered, including time zones and daylight saving. Last decision: what happens to accounts nobody has used in a long time. Keep data forever, or delete accounts after a year of inactivity?",
+   "tokens": 4080,
+   "speed": 170.76690949101882
+  },
+  {
+   "agent": "backend",
+   "role": "human",
+   "idx": 3,
+   "text": "delete"
+  },
+  {
+   "agent": "backend",
+   "role": "agent",
+   "idx": 4,
+   "text": "Backend pull request ready: models, API, streaks, reminders, retention. 64 tests, CI green. Merge the backend?",
+   "tokens": 1548,
+   "speed": 170.76690949101882
+  },
+  {
+   "agent": "backend",
+   "role": "human",
+   "idx": 4,
+   "text": "Yes, ship it."
+  }
+ ],
+ "results": {
+  "goal": "same_time",
+  "base_speed": 144.43057315246307,
+  "combinations": 1953125,
+  "price": {
+   "name": "H100 model (70B, TP8)",
+   "r": 0.0,
+   "base_price_per_m": 2.884892426666667,
+   "source": "modelled: 70B-class model on 8 rented H100s at $3/GPU-hour; batch size sets the speed (gpu_cost.py)",
+   "points": [
+    [
+     0.24482934411582316,
+     0.25527985718261237
+    ],
+    [
+     0.6184691425113744,
+     0.4042238857460899
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.1823459933981895,
+     3.38310445701564
+    ],
+    [
+     1.2388194334568576,
+     12.915522285078202
+    ]
+   ]
+  },
+  "blocks": 9,
+  "frontier": [
+   {
+    "tier": 0.24482934411582316,
+    "total_s": 531.0135693580856,
+    "cost_units": 6947.696593081978,
+    "best_cost_units": 6947.696593081978,
+    "best_total_s": 531.0135693580856
+   },
+   {
+    "tier": 0.6184691425113744,
+    "total_s": 255.31450759142967,
+    "cost_units": 11001.357274465583,
+    "best_cost_units": 10020.560846375083,
+    "best_total_s": 255.31450759142967
+   },
+   {
+    "tier": 1.0,
+    "total_s": 200.28120492309893,
+    "cost_units": 27216.0,
+    "best_cost_units": 17910.423927439613,
+    "best_total_s": 199.65189724032564
+   },
+   {
+    "tier": 1.1823459933981895,
+    "total_s": 187.22620426793094,
+    "cost_units": 92074.57090213765,
+    "best_cost_units": 22312.0178595475,
+    "best_total_s": 186.38974214976565
+   },
+   {
+    "tier": 1.2388194334568576,
+    "total_s": 183.96245410413894,
+    "cost_units": 351508.85451068834,
+    "best_cost_units": 29711.557198581064,
+    "best_total_s": 183.07420337712568
+   }
+  ],
+  "same_as_you": {
+   "cost_units": 19760.308762198005,
+   "total_s": 190.3119200750703
+  },
+  "metrics": {
+   "player": {
+    "policy": "player",
+    "total_s": 194.27159068399493,
+    "human_idle_s": 90.96260520211383,
+    "agent_wait_s": 56.820801495954456,
+    "tokens": 27216,
+    "cost_units": 44550.701820331764,
+    "dollars_per_m_tokens": 4.722368543656673,
+    "mean_speed": 153.20935193198164
+   },
+   "optimal": {
+    "policy": "optimal",
+    "total_s": 199.65189724032564,
+    "human_idle_s": 96.34291175844456,
+    "agent_wait_s": 7.682885146279112,
+    "tokens": 27216,
+    "cost_units": 17910.423927439613,
+    "dollars_per_m_tokens": 1.8985025847538215,
+    "mean_speed": 101.82461508781363
+   },
+   "all_1x": {
+    "policy": "all_1.0",
+    "total_s": 200.28120492309893,
+    "human_idle_s": 96.97221944121783,
+    "agent_wait_s": 55.06319221422646,
+    "tokens": 27216,
+    "cost_units": 27216.0,
+    "dollars_per_m_tokens": 2.884892426666667,
+    "mean_speed": 144.43057315246307
+   }
+  },
+  "runs": {
+   "player": {
+    "outputs": [
+     {
+      "agent": "backend",
+      "idx": 0,
+      "start": 0.0,
+      "end": 23.49821836352,
+      "speed": 144.43057315246307,
+      "tokens": 3105,
+      "fixed_s": 2.0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 0,
+      "start": 0.0,
+      "end": 30.562454814208,
+      "speed": 144.43057315246307,
+      "tokens": 3692,
+      "fixed_s": 5.0
+     },
+     {
+      "agent": "frontend",
+      "idx": 0,
+      "start": 0.0,
+      "end": 38.115295757055996,
+      "speed": 144.43057315246307,
+      "tokens": 4494,
+      "fixed_s": 7.0
+     },
+     {
+      "agent": "backend",
+      "idx": 1,
+      "start": 38.37182872899575,
+      "end": 69.45058300265976,
+      "speed": 144.43057315246307,
+      "tokens": 3911,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 1,
+      "start": 55.518285662998096,
+      "end": 64.1521917175261,
+      "speed": 144.43057315246307,
+      "tokens": 1247,
+      "fixed_s": 0.0
+     },
+     {
+      "agent": "frontend",
+      "idx": 1,
+      "start": 79.69278040699282,
+      "end": 93.33165016756882,
+      "speed": 170.76690949101882,
+      "tokens": 1646,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "backend",
+      "idx": 2,
+      "start": 95.50803637999343,
+      "end": 123.19266657122543,
+      "speed": 144.43057315246307,
+      "tokens": 3493,
+      "fixed_s": 3.5
+     },
+     {
+      "agent": "backend",
+      "idx": 3,
+      "start": 134.98464506299936,
+      "end": 163.87686172347935,
+      "speed": 170.76690949101882,
+      "tokens": 4080,
+      "fixed_s": 5.0
+     },
+     {
+      "agent": "backend",
+      "idx": 4,
+      "start": 179.3445213109954,
+      "end": 192.40950939688338,
+      "speed": 170.76690949101882,
+      "tokens": 1548,
+      "fixed_s": 4.0
+     }
+    ],
+    "reviews": [
+     {
+      "agent": "backend",
+      "idx": 0,
+      "arrive": 23.49821836352,
+      "start": 23.49821836352,
+      "end": 38.37182872899575,
+      "k_after": 2
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 0,
+      "arrive": 30.562454814208,
+      "start": 38.37182872899575,
+      "end": 55.518285662998096,
+      "k_after": 1
+     },
+     {
+      "agent": "frontend",
+      "idx": 0,
+      "arrive": 38.115295757055996,
+      "start": 55.518285662998096,
+      "end": 79.69278040699282,
+      "k_after": 2
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 1,
+      "arrive": 64.1521917175261,
+      "start": 79.69278040699282,
+      "end": 83.34204577599303,
+      "k_after": 1
+     },
+     {
+      "agent": "backend",
+      "idx": 1,
+      "arrive": 69.45058300265976,
+      "start": 83.34204577599303,
+      "end": 95.50803637999343,
+      "k_after": 1
+     },
+     {
+      "agent": "frontend",
+      "idx": 1,
+      "arrive": 93.33165016756882,
+      "start": 95.50803637999343,
+      "end": 97.68548447899957,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 2,
+      "arrive": 123.19266657122543,
+      "start": 123.19266657122543,
+      "end": 134.98464506299936,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 3,
+      "arrive": 163.87686172347935,
+      "start": 163.87686172347935,
+      "end": 179.3445213109954,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 4,
+      "arrive": 192.40950939688338,
+      "start": 192.40950939688338,
+      "end": 194.27159068399493,
+      "k_after": 0
+     }
+    ],
+    "queue": [
+     [
+      0.0,
+      0
+     ],
+     [
+      23.49821836352,
+      1
+     ],
+     [
+      30.562454814208,
+      2
+     ],
+     [
+      38.115295757055996,
+      3
+     ],
+     [
+      38.37182872899575,
+      2
+     ],
+     [
+      55.518285662998096,
+      1
+     ],
+     [
+      64.1521917175261,
+      2
+     ],
+     [
+      69.45058300265976,
+      3
+     ],
+     [
+      79.69278040699282,
+      2
+     ],
+     [
+      83.34204577599303,
+      1
+     ],
+     [
+      93.33165016756882,
+      2
+     ],
+     [
+      95.50803637999343,
+      1
+     ],
+     [
+      97.68548447899957,
+      0
+     ],
+     [
+      123.19266657122543,
+      1
+     ],
+     [
+      134.98464506299936,
+      0
+     ],
+     [
+      163.87686172347935,
+      1
+     ],
+     [
+      179.3445213109954,
+      0
+     ],
+     [
+      192.40950939688338,
+      1
+     ],
+     [
+      194.27159068399493,
+      0
+     ]
+    ]
+   },
+   "optimal": {
+    "outputs": [
+     {
+      "agent": "backend",
+      "idx": 0,
+      "start": 0.0,
+      "end": 36.76037345408,
+      "speed": 89.32585273003016,
+      "tokens": 3105,
+      "fixed_s": 2.0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 0,
+      "start": 0.0,
+      "end": 46.331819256832,
+      "speed": 89.32585273003016,
+      "tokens": 3692,
+      "fixed_s": 5.0
+     },
+     {
+      "agent": "frontend",
+      "idx": 0,
+      "start": 0.0,
+      "end": 134.089732112896,
+      "speed": 35.36084249518995,
+      "tokens": 4494,
+      "fixed_s": 7.0
+     },
+     {
+      "agent": "backend",
+      "idx": 1,
+      "start": 51.63398381955575,
+      "end": 82.71273809321974,
+      "speed": 144.43057315246307,
+      "tokens": 3911,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 1,
+      "start": 68.7804407535581,
+      "end": 104.0454376260061,
+      "speed": 35.36084249518995,
+      "tokens": 1247,
+      "fixed_s": 0.0
+     },
+     {
+      "agent": "backend",
+      "idx": 2,
+      "start": 94.87872869722014,
+      "end": 122.56335888845214,
+      "speed": 144.43057315246307,
+      "tokens": 3493,
+      "fixed_s": 3.5
+     },
+     {
+      "agent": "backend",
+      "idx": 3,
+      "start": 134.35533738022608,
+      "end": 167.60420402214606,
+      "speed": 144.43057315246307,
+      "tokens": 4080,
+      "fixed_s": 5.0
+     },
+     {
+      "agent": "frontend",
+      "idx": 1,
+      "start": 158.5298321242208,
+      "end": 180.95674829343682,
+      "speed": 89.32585273003016,
+      "tokens": 1646,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "backend",
+      "idx": 4,
+      "start": 183.0718636096621,
+      "end": 197.7898159532141,
+      "speed": 144.43057315246307,
+      "tokens": 1548,
+      "fixed_s": 4.0
+     }
+    ],
+    "reviews": [
+     {
+      "agent": "backend",
+      "idx": 0,
+      "arrive": 36.76037345408,
+      "start": 36.76037345408,
+      "end": 51.63398381955575,
+      "k_after": 1
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 0,
+      "arrive": 46.331819256832,
+      "start": 51.63398381955575,
+      "end": 68.7804407535581,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 1,
+      "arrive": 82.71273809321974,
+      "start": 82.71273809321974,
+      "end": 94.87872869722014,
+      "k_after": 0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 1,
+      "arrive": 104.0454376260061,
+      "start": 104.0454376260061,
+      "end": 107.69470299500631,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 2,
+      "arrive": 122.56335888845214,
+      "start": 122.56335888845214,
+      "end": 134.35533738022608,
+      "k_after": 1
+     },
+     {
+      "agent": "frontend",
+      "idx": 0,
+      "arrive": 134.089732112896,
+      "start": 134.35533738022608,
+      "end": 158.5298321242208,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 3,
+      "arrive": 167.60420402214606,
+      "start": 167.60420402214606,
+      "end": 183.0718636096621,
+      "k_after": 1
+     },
+     {
+      "agent": "frontend",
+      "idx": 1,
+      "arrive": 180.95674829343682,
+      "start": 183.0718636096621,
+      "end": 185.24931170866824,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 4,
+      "arrive": 197.7898159532141,
+      "start": 197.7898159532141,
+      "end": 199.65189724032564,
+      "k_after": 0
+     }
+    ],
+    "queue": [
+     [
+      0.0,
+      0
+     ],
+     [
+      36.76037345408,
+      1
+     ],
+     [
+      46.331819256832,
+      2
+     ],
+     [
+      51.63398381955575,
+      1
+     ],
+     [
+      68.7804407535581,
+      0
+     ],
+     [
+      82.71273809321974,
+      1
+     ],
+     [
+      94.87872869722014,
+      0
+     ],
+     [
+      104.0454376260061,
+      1
+     ],
+     [
+      107.69470299500631,
+      0
+     ],
+     [
+      122.56335888845214,
+      1
+     ],
+     [
+      134.089732112896,
+      2
+     ],
+     [
+      134.35533738022608,
+      1
+     ],
+     [
+      158.5298321242208,
+      0
+     ],
+     [
+      167.60420402214606,
+      1
+     ],
+     [
+      180.95674829343682,
+      2
+     ],
+     [
+      183.0718636096621,
+      1
+     ],
+     [
+      185.24931170866824,
+      0
+     ],
+     [
+      197.7898159532141,
+      1
+     ],
+     [
+      199.65189724032564,
+      0
+     ]
+    ]
+   },
+   "all_1x": {
+    "outputs": [
+     {
+      "agent": "backend",
+      "idx": 0,
+      "start": 0.0,
+      "end": 23.49821836352,
+      "speed": 144.43057315246307,
+      "tokens": 3105,
+      "fixed_s": 2.0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 0,
+      "start": 0.0,
+      "end": 30.562454814208,
+      "speed": 144.43057315246307,
+      "tokens": 3692,
+      "fixed_s": 5.0
+     },
+     {
+      "agent": "frontend",
+      "idx": 0,
+      "start": 0.0,
+      "end": 38.115295757055996,
+      "speed": 144.43057315246307,
+      "tokens": 4494,
+      "fixed_s": 7.0
+     },
+     {
+      "agent": "backend",
+      "idx": 1,
+      "start": 38.37182872899575,
+      "end": 69.45058300265976,
+      "speed": 144.43057315246307,
+      "tokens": 3911,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 1,
+      "start": 55.518285662998096,
+      "end": 64.1521917175261,
+      "speed": 144.43057315246307,
+      "tokens": 1247,
+      "fixed_s": 0.0
+     },
+     {
+      "agent": "frontend",
+      "idx": 1,
+      "start": 79.69278040699282,
+      "end": 95.08925944929682,
+      "speed": 144.43057315246307,
+      "tokens": 1646,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "backend",
+      "idx": 2,
+      "start": 95.50803637999343,
+      "end": 123.19266657122543,
+      "speed": 144.43057315246307,
+      "tokens": 3493,
+      "fixed_s": 3.5
+     },
+     {
+      "agent": "backend",
+      "idx": 3,
+      "start": 134.98464506299936,
+      "end": 168.23351170491935,
+      "speed": 144.43057315246307,
+      "tokens": 4080,
+      "fixed_s": 5.0
+     },
+     {
+      "agent": "backend",
+      "idx": 4,
+      "start": 183.7011712924354,
+      "end": 198.41912363598738,
+      "speed": 144.43057315246307,
+      "tokens": 1548,
+      "fixed_s": 4.0
+     }
+    ],
+    "reviews": [
+     {
+      "agent": "backend",
+      "idx": 0,
+      "arrive": 23.49821836352,
+      "start": 23.49821836352,
+      "end": 38.37182872899575,
+      "k_after": 2
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 0,
+      "arrive": 30.562454814208,
+      "start": 38.37182872899575,
+      "end": 55.518285662998096,
+      "k_after": 1
+     },
+     {
+      "agent": "frontend",
+      "idx": 0,
+      "arrive": 38.115295757055996,
+      "start": 55.518285662998096,
+      "end": 79.69278040699282,
+      "k_after": 2
+     },
+     {
+      "agent": "qa_docs",
+      "idx": 1,
+      "arrive": 64.1521917175261,
+      "start": 79.69278040699282,
+      "end": 83.34204577599303,
+      "k_after": 1
+     },
+     {
+      "agent": "backend",
+      "idx": 1,
+      "arrive": 69.45058300265976,
+      "start": 83.34204577599303,
+      "end": 95.50803637999343,
+      "k_after": 1
+     },
+     {
+      "agent": "frontend",
+      "idx": 1,
+      "arrive": 95.08925944929682,
+      "start": 95.50803637999343,
+      "end": 97.68548447899957,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 2,
+      "arrive": 123.19266657122543,
+      "start": 123.19266657122543,
+      "end": 134.98464506299936,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 3,
+      "arrive": 168.23351170491935,
+      "start": 168.23351170491935,
+      "end": 183.7011712924354,
+      "k_after": 0
+     },
+     {
+      "agent": "backend",
+      "idx": 4,
+      "arrive": 198.41912363598738,
+      "start": 198.41912363598738,
+      "end": 200.28120492309893,
+      "k_after": 0
+     }
+    ],
+    "queue": [
+     [
+      0.0,
+      0
+     ],
+     [
+      23.49821836352,
+      1
+     ],
+     [
+      30.562454814208,
+      2
+     ],
+     [
+      38.115295757055996,
+      3
+     ],
+     [
+      38.37182872899575,
+      2
+     ],
+     [
+      55.518285662998096,
+      1
+     ],
+     [
+      64.1521917175261,
+      2
+     ],
+     [
+      69.45058300265976,
+      3
+     ],
+     [
+      79.69278040699282,
+      2
+     ],
+     [
+      83.34204577599303,
+      1
+     ],
+     [
+      95.08925944929682,
+      2
+     ],
+     [
+      95.50803637999343,
+      1
+     ],
+     [
+      97.68548447899957,
+      0
+     ],
+     [
+      123.19266657122543,
+      1
+     ],
+     [
+      134.98464506299936,
+      0
+     ],
+     [
+      168.23351170491935,
+      1
+     ],
+     [
+      183.7011712924354,
+      0
+     ],
+     [
+      198.41912363598738,
+      1
+     ],
+     [
+      200.28120492309893,
+      0
+     ]
+    ]
+   }
+  },
+  "savings_vs_1x": {
+   "cost_pct": 34.19156405261753,
+   "time_s": 0.6293076827732875
+  },
+  "savings_vs_player": {
+   "time_s": -5.380306556330709,
+   "time_pct": -2.7694767605431285,
+   "human_idle_s": -5.380306556330723,
+   "cost_pct": 59.79766155049488
+  },
+  "agents": [
+   {
+    "id": "backend",
+    "name": "Backend"
+   },
+   {
+    "id": "frontend",
+    "name": "Frontend"
+   },
+   {
+    "id": "qa_docs",
+    "name": "QA & docs"
+   }
+  ],
+  "scenario": "app",
+  "tier_info": [
+   {
+    "t": 0.24482934411582316,
+    "tok_s": 35.36084249518995,
+    "price": 0.25527985718261237,
+    "label": "35 tok/s",
+    "sub": "batch 256 \u00b7 $0.74/M"
+   },
+   {
+    "t": 0.6184691425113744,
+    "tok_s": 89.32585273003016,
+    "price": 0.4042238857460899,
+    "label": "89 tok/s",
+    "sub": "batch 64 \u00b7 $1.17/M"
+   },
+   {
+    "t": 1.0,
+    "tok_s": 144.43057315246307,
+    "price": 1.0,
+    "label": "144 tok/s",
+    "sub": "batch 16 \u00b7 $2.88/M"
+   },
+   {
+    "t": 1.1823459933981895,
+    "tok_s": 170.76690949101882,
+    "price": 3.38310445701564,
+    "label": "171 tok/s",
+    "sub": "batch 4 \u00b7 $9.76/M"
+   },
+   {
+    "t": 1.2388194334568576,
+    "tok_s": 178.92340080658354,
+    "price": 12.915522285078202,
+    "label": "179 tok/s",
+    "sub": "batch 1 \u00b7 $37.26/M"
+   }
+  ],
+  "played_total_s": 194.2716500269962
+ }
+}

@@ -111,7 +111,7 @@ def main():
     parser.add_argument("--h", action="help", help="Show this help message and exit")
     parser.add_argument("inputs", nargs="*", type=Path, help="Formatted JSON files; one experiment per file (default: traces/parallel_*/processed.json)")
     parser.add_argument("--speeds", nargs="+", type=float, default=DEFAULT_SPEEDS)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "analysis/speed_sweep")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "figures")
     parser.add_argument("--align-starts", action="store_true", help="Start every session at zero instead of preserving observed offsets")
     parser.add_argument("--other-speed", type=float, default=1.0, help="Fixed speed of other agents in per-agent sweeps (default: 1)")
     args = parser.parse_args()

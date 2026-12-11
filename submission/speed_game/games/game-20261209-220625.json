@@ -1,0 +1,1173 @@
+{
+ "base_speed": 4.0,
+ "chat": [
+  {
+   "agent": "sf",
+   "role": "agent",
+   "idx": 0,
+   "text": "San Francisco is one of the most expensive US cities, and rent is most of that. The central, walkable neighborhoods with the best restaurants cost the most. Would you pay a lot more rent to walk to great food and bars, or live farther out and save?",
+   "tokens": 101,
+   "speed": 4.0
+  },
+  {
+   "agent": "sf",
+   "role": "human",
+   "idx": 0,
+   "text": "i want to be near where everything is happening, so i would pay more rent"
+  },
+  {
+   "agent": "sea",
+   "role": "agent",
+   "idx": 0,
+   "text": "Seattle has mountains about an hour away and water everywhere, with great summers. The cost is a long, gray, drizzly winter. Would months of gray winter wear you down, or is mountain access worth it?",
+   "tokens": 173,
+   "speed": 4.0
+  },
+  {
+   "agent": "nyc",
+   "role": "agent",
+   "idx": 0,
+   "text": "New York has the most nightlife and restaurants of the four, with a 24-hour subway. Calmer neighborhoods like Park Slope or Astoria are still a short ride away. Do you want a city that's still going at 2 a.m., or calm streets with it nearby?",
+   "tokens": 200,
+   "speed": 4.0
+  },
+  {
+   "agent": "sea",
+   "role": "human",
+   "idx": 0,
+   "text": "i want to have mountain access!!"
+  },
+  {
+   "agent": "chi",
+   "role": "agent",
+   "idx": 0,
+   "text": "Chicago is much cheaper than the coastal cities and has a great food scene: famous restaurants in the West Loop and local spots in Pilsen and Logan Square. Which matters more to you: well-known restaurants, or great casual places nearby?",
+   "tokens": 231,
+   "speed": 4.0
+  },
+  {
+   "agent": "nyc",
+   "role": "human",
+   "idx": 0,
+   "text": "i want to be able to sleep"
+  },
+  {
+   "agent": "chi",
+   "role": "human",
+   "idx": 0,
+   "text": "casual places nearby is fine i dont spend much on fancy restaurants"
+  },
+  {
+   "agent": "sf",
+   "role": "agent",
+   "idx": 1,
+   "text": "You can reach ocean trails and the Presidio by bus, but the neighborhoods closest to them are the foggiest. The sunny side (Mission, Potrero Hill) is busier and farther from the coast. Foggy, quiet and near the ocean, or sunny and lively but a bus ride from nature?",
+   "tokens": 250,
+   "speed": 4.0
+  },
+  {
+   "agent": "sea",
+   "role": "agent",
+   "idx": 1,
+   "text": "Capitol Hill has the bars and late nights, Ballard has breweries and seafood, and the south end (Beacon Hill, Columbia City) is calmer and cheaper. Ideal Friday night: a busy bar, a brewery with friends, or a quiet dinner?",
+   "tokens": 202,
+   "speed": 4.0
+  },
+  {
+   "agent": "chi",
+   "role": "agent",
+   "idx": 1,
+   "text": "Rent here buys a lot more space than on the coasts, and summers on the lake are great. The price is a long, cold, windy winter. Would a cheaper, bigger place make up for long, cold winters?",
+   "tokens": 173,
+   "speed": 5.6
+  },
+  {
+   "agent": "nyc",
+   "role": "agent",
+   "idx": 1,
+   "text": "Space is the trade-off: Manhattan is small and pricey; Brooklyn and Queens give more room. Cheaper places are often walk-ups without laundry. Small walk-up in a great neighborhood, or more space with a longer commute?",
+   "tokens": 204,
+   "speed": 4.0
+  },
+  {
+   "agent": "sf",
+   "role": "human",
+   "idx": 1,
+   "text": "i would like to be nearest to the nature and not a bus ride away"
+  },
+  {
+   "agent": "sea",
+   "role": "human",
+   "idx": 1,
+   "text": "i want a quiet dinner"
+  },
+  {
+   "agent": "chi",
+   "role": "human",
+   "idx": 1,
+   "text": "no i do not care about space and i want to be outside!"
+  },
+  {
+   "agent": "nyc",
+   "role": "human",
+   "idx": 1,
+   "text": "small place in a great neighborhood!"
+  },
+  {
+   "agent": "chi",
+   "role": "agent",
+   "idx": 2,
+   "text": "Verdict for Chicago: the best value, great restaurants, harsh winters. Best fit for you: Logan Square. Keep Chicago on the shortlist?",
+   "tokens": 110,
+   "speed": 4.0
+  },
+  {
+   "agent": "chi",
+   "role": "human",
+   "idx": 2,
+   "text": "No, drop it."
+  },
+  {
+   "agent": "sf",
+   "role": "agent",
+   "idx": 2,
+   "text": "Verdict for San Francisco: great for nature and food, the most expensive of the four. Best fit for you: Inner Sunset. Keep San Francisco on the shortlist?",
+   "tokens": 157,
+   "speed": 2.0
+  },
+  {
+   "agent": "sea",
+   "role": "agent",
+   "idx": 2,
+   "text": "Verdict for Seattle: the best for nature, good food and nightlife, average cost. Gray winters are the catch. Best fit for you: Ballard. Keep Seattle on the shortlist?",
+   "tokens": 126,
+   "speed": 2.0
+  },
+  {
+   "agent": "sf",
+   "role": "human",
+   "idx": 2,
+   "text": "Yes, keep it on the shortlist."
+  },
+  {
+   "agent": "sea",
+   "role": "human",
+   "idx": 2,
+   "text": "Yes, keep it on the shortlist."
+  },
+  {
+   "agent": "nyc",
+   "role": "agent",
+   "idx": 2,
+   "text": "Verdict for New York: the best nightlife and restaurants, the most expensive per square foot. Best fit for you: Astoria. Keep New York on the shortlist?",
+   "tokens": 118,
+   "speed": 5.6
+  },
+  {
+   "agent": "nyc",
+   "role": "human",
+   "idx": 2,
+   "text": "Yes, keep it on the shortlist."
+  }
+ ],
+ "results": {
+  "standard_speed": 10.170933115967454,
+  "base_speed": 4.0,
+  "standard_speed_clipped": true,
+  "metrics": {
+   "player": {
+    "policy": "player",
+    "total_s": 253.05648813700103,
+    "human_idle_s": 51.99332346142833,
+    "agent_wait_s": 126.18886110514333,
+    "tokens": 2045,
+    "cost_units": 2083.065330010811,
+    "dollars_per_m_tokens": 0.6111683119836121,
+    "mean_speed": 3.9333333333333336
+   },
+   "queue": {
+    "policy": "queue",
+    "total_s": 233.96581906024016,
+    "human_idle_s": 32.90265438466747,
+    "agent_wait_s": 237.5217614813688,
+    "tokens": 2045,
+    "cost_units": 3788.7413292686006,
+    "dollars_per_m_tokens": 1.1116111479516677,
+    "mean_speed": 6.1776814392158945
+   },
+   "standard": {
+    "policy": "standard",
+    "total_s": 227.61332973355536,
+    "human_idle_s": 26.550165057982667,
+    "agent_wait_s": 289.12808040610963,
+    "tokens": 2045,
+    "cost_units": 4549.040603342048,
+    "dollars_per_m_tokens": 1.3346818396113587,
+    "mean_speed": 7.2
+   }
+  },
+  "runs": {
+   "player": {
+    "outputs": [
+     {
+      "agent": "sf",
+      "idx": 0,
+      "start": 0.0,
+      "end": 27.25,
+      "speed": 4.0,
+      "tokens": 101,
+      "fixed_s": 2.0
+     },
+     {
+      "agent": "sea",
+      "idx": 0,
+      "start": 0.0,
+      "end": 49.75,
+      "speed": 4.0,
+      "tokens": 173,
+      "fixed_s": 6.5
+     },
+     {
+      "agent": "nyc",
+      "idx": 0,
+      "start": 0.0,
+      "end": 60.0,
+      "speed": 4.0,
+      "tokens": 200,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "chi",
+      "idx": 0,
+      "start": 0.0,
+      "end": 70.75,
+      "speed": 4.0,
+      "tokens": 231,
+      "fixed_s": 13.0
+     },
+     {
+      "agent": "sf",
+      "idx": 1,
+      "start": 47.89450975799991,
+      "end": 120.39450975799991,
+      "speed": 4.0,
+      "tokens": 250,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "sea",
+      "idx": 1,
+      "start": 68.69610029599971,
+      "end": 126.19610029599971,
+      "speed": 4.0,
+      "tokens": 202,
+      "fixed_s": 7.0
+     },
+     {
+      "agent": "nyc",
+      "idx": 1,
+      "start": 88.70328581300055,
+      "end": 149.70328581300055,
+      "speed": 4.0,
+      "tokens": 204,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "chi",
+      "idx": 1,
+      "start": 109.45918902999983,
+      "end": 147.85204617285697,
+      "speed": 5.6,
+      "tokens": 173,
+      "fixed_s": 7.5
+     },
+     {
+      "agent": "sf",
+      "idx": 2,
+      "start": 153.02240615499977,
+      "end": 235.52240615499977,
+      "speed": 2.0,
+      "tokens": 157,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "sea",
+      "idx": 2,
+      "start": 172.34022547600034,
+      "end": 239.34022547600034,
+      "speed": 2.0,
+      "tokens": 126,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "chi",
+      "idx": 2,
+      "start": 197.34739229099978,
+      "end": 228.84739229099978,
+      "speed": 4.0,
+      "tokens": 110,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "nyc",
+      "idx": 2,
+      "start": 226.6800921489994,
+      "end": 251.75152072042798,
+      "speed": 5.6,
+      "tokens": 118,
+      "fixed_s": 4.0
+     }
+    ],
+    "reviews": [
+     {
+      "agent": "sf",
+      "idx": 0,
+      "arrive": 27.25,
+      "start": 27.25,
+      "end": 47.89450975799991,
+      "k_after": 0
+     },
+     {
+      "agent": "sea",
+      "idx": 0,
+      "arrive": 49.75,
+      "start": 49.75,
+      "end": 68.69610029599971,
+      "k_after": 1
+     },
+     {
+      "agent": "nyc",
+      "idx": 0,
+      "arrive": 60.0,
+      "start": 68.69610029599971,
+      "end": 88.70328581300055,
+      "k_after": 1
+     },
+     {
+      "agent": "chi",
+      "idx": 0,
+      "arrive": 70.75,
+      "start": 88.70328581300055,
+      "end": 109.45918902999983,
+      "k_after": 0
+     },
+     {
+      "agent": "sf",
+      "idx": 1,
+      "arrive": 120.39450975799991,
+      "start": 120.39450975799991,
+      "end": 153.02240615499977,
+      "k_after": 3
+     },
+     {
+      "agent": "sea",
+      "idx": 1,
+      "arrive": 126.19610029599971,
+      "start": 153.02240615499977,
+      "end": 172.34022547600034,
+      "k_after": 2
+     },
+     {
+      "agent": "chi",
+      "idx": 1,
+      "arrive": 147.85204617285697,
+      "start": 172.34022547600034,
+      "end": 197.34739229099978,
+      "k_after": 1
+     },
+     {
+      "agent": "nyc",
+      "idx": 1,
+      "arrive": 149.70328581300055,
+      "start": 197.34739229099978,
+      "end": 226.6800921489994,
+      "k_after": 0
+     },
+     {
+      "agent": "chi",
+      "idx": 2,
+      "arrive": 228.84739229099978,
+      "start": 228.84739229099978,
+      "end": 234.51588529000037,
+      "k_after": 0
+     },
+     {
+      "agent": "sf",
+      "idx": 2,
+      "arrive": 235.52240615499977,
+      "start": 235.52240615499977,
+      "end": 239.92110883200075,
+      "k_after": 1
+     },
+     {
+      "agent": "sea",
+      "idx": 2,
+      "arrive": 239.34022547600034,
+      "start": 239.92110883200075,
+      "end": 242.9728292359996,
+      "k_after": 0
+     },
+     {
+      "agent": "nyc",
+      "idx": 2,
+      "arrive": 251.75152072042798,
+      "start": 251.75152072042798,
+      "end": 253.05648813700103,
+      "k_after": 0
+     }
+    ],
+    "queue": [
+     [
+      0.0,
+      0
+     ],
+     [
+      27.25,
+      1
+     ],
+     [
+      47.89450975799991,
+      0
+     ],
+     [
+      49.75,
+      1
+     ],
+     [
+      60.0,
+      2
+     ],
+     [
+      68.69610029599971,
+      1
+     ],
+     [
+      70.75,
+      2
+     ],
+     [
+      88.70328581300055,
+      1
+     ],
+     [
+      109.45918902999983,
+      0
+     ],
+     [
+      120.39450975799991,
+      1
+     ],
+     [
+      126.19610029599971,
+      2
+     ],
+     [
+      147.85204617285697,
+      3
+     ],
+     [
+      149.70328581300055,
+      4
+     ],
+     [
+      153.02240615499977,
+      3
+     ],
+     [
+      172.34022547600034,
+      2
+     ],
+     [
+      197.34739229099978,
+      1
+     ],
+     [
+      226.6800921489994,
+      0
+     ],
+     [
+      228.84739229099978,
+      1
+     ],
+     [
+      234.51588529000037,
+      0
+     ],
+     [
+      235.52240615499977,
+      1
+     ],
+     [
+      239.34022547600034,
+      2
+     ],
+     [
+      239.92110883200075,
+      1
+     ],
+     [
+      242.9728292359996,
+      0
+     ],
+     [
+      251.75152072042798,
+      1
+     ],
+     [
+      253.05648813700103,
+      0
+     ]
+    ]
+   },
+   "queue": {
+    "outputs": [
+     {
+      "agent": "sf",
+      "idx": 0,
+      "start": 0.0,
+      "end": 16.02777777777778,
+      "speed": 7.2,
+      "tokens": 101,
+      "fixed_s": 2.0
+     },
+     {
+      "agent": "sea",
+      "idx": 0,
+      "start": 0.0,
+      "end": 30.52777777777778,
+      "speed": 7.2,
+      "tokens": 173,
+      "fixed_s": 6.5
+     },
+     {
+      "agent": "nyc",
+      "idx": 0,
+      "start": 0.0,
+      "end": 37.77777777777778,
+      "speed": 7.2,
+      "tokens": 200,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "chi",
+      "idx": 0,
+      "start": 0.0,
+      "end": 45.083333333333336,
+      "speed": 7.2,
+      "tokens": 231,
+      "fixed_s": 13.0
+     },
+     {
+      "agent": "sf",
+      "idx": 1,
+      "start": 36.67228753577769,
+      "end": 81.39450975799991,
+      "speed": 7.2,
+      "tokens": 250,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "sea",
+      "idx": 1,
+      "start": 55.618387831777405,
+      "end": 102.33942378724507,
+      "speed": 5.085466557983727,
+      "tokens": 202,
+      "fixed_s": 7.0
+     },
+     {
+      "agent": "nyc",
+      "idx": 1,
+      "start": 75.62557334877823,
+      "end": 113.95890668211156,
+      "speed": 7.2,
+      "tokens": 204,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "chi",
+      "idx": 1,
+      "start": 96.38147656577752,
+      "end": 127.90925434355529,
+      "speed": 7.2,
+      "tokens": 173,
+      "fixed_s": 7.5
+     },
+     {
+      "agent": "sf",
+      "idx": 2,
+      "start": 129.00937296277738,
+      "end": 179.31780844551318,
+      "speed": 3.390311038655818,
+      "tokens": 157,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "sea",
+      "idx": 2,
+      "start": 148.32719228377795,
+      "end": 177.10368005798054,
+      "speed": 5.085466557983727,
+      "tokens": 126,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "nyc",
+      "idx": 2,
+      "start": 177.65989214177756,
+      "end": 204.86326958111016,
+      "speed": 5.085466557983727,
+      "tokens": 118,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "chi",
+      "idx": 2,
+      "start": 202.667058956777,
+      "end": 228.29732606123957,
+      "speed": 5.085466557983727,
+      "tokens": 110,
+      "fixed_s": 4.0
+     }
+    ],
+    "reviews": [
+     {
+      "agent": "sf",
+      "idx": 0,
+      "arrive": 16.02777777777778,
+      "start": 16.02777777777778,
+      "end": 36.67228753577769,
+      "k_after": 1
+     },
+     {
+      "agent": "sea",
+      "idx": 0,
+      "arrive": 30.52777777777778,
+      "start": 36.67228753577769,
+      "end": 55.618387831777405,
+      "k_after": 2
+     },
+     {
+      "agent": "nyc",
+      "idx": 0,
+      "arrive": 37.77777777777778,
+      "start": 55.618387831777405,
+      "end": 75.62557334877823,
+      "k_after": 1
+     },
+     {
+      "agent": "chi",
+      "idx": 0,
+      "arrive": 45.083333333333336,
+      "start": 75.62557334877823,
+      "end": 96.38147656577752,
+      "k_after": 1
+     },
+     {
+      "agent": "sf",
+      "idx": 1,
+      "arrive": 81.39450975799991,
+      "start": 96.38147656577752,
+      "end": 129.00937296277738,
+      "k_after": 3
+     },
+     {
+      "agent": "sea",
+      "idx": 1,
+      "arrive": 102.33942378724507,
+      "start": 129.00937296277738,
+      "end": 148.32719228377795,
+      "k_after": 2
+     },
+     {
+      "agent": "nyc",
+      "idx": 1,
+      "arrive": 113.95890668211156,
+      "start": 148.32719228377795,
+      "end": 177.65989214177756,
+      "k_after": 2
+     },
+     {
+      "agent": "chi",
+      "idx": 1,
+      "arrive": 127.90925434355529,
+      "start": 177.65989214177756,
+      "end": 202.667058956777,
+      "k_after": 2
+     },
+     {
+      "agent": "sea",
+      "idx": 2,
+      "arrive": 177.10368005798054,
+      "start": 202.667058956777,
+      "end": 205.71877936077584,
+      "k_after": 2
+     },
+     {
+      "agent": "sf",
+      "idx": 2,
+      "arrive": 179.31780844551318,
+      "start": 205.71877936077584,
+      "end": 210.11748203777682,
+      "k_after": 1
+     },
+     {
+      "agent": "nyc",
+      "idx": 2,
+      "arrive": 204.86326958111016,
+      "start": 210.11748203777682,
+      "end": 211.42244945434987,
+      "k_after": 0
+     },
+     {
+      "agent": "chi",
+      "idx": 2,
+      "arrive": 228.29732606123957,
+      "start": 228.29732606123957,
+      "end": 233.96581906024016,
+      "k_after": 0
+     }
+    ],
+    "queue": [
+     [
+      0.0,
+      0
+     ],
+     [
+      16.02777777777778,
+      1
+     ],
+     [
+      30.52777777777778,
+      2
+     ],
+     [
+      36.67228753577769,
+      1
+     ],
+     [
+      37.77777777777778,
+      2
+     ],
+     [
+      45.083333333333336,
+      3
+     ],
+     [
+      55.618387831777405,
+      2
+     ],
+     [
+      75.62557334877823,
+      1
+     ],
+     [
+      81.39450975799991,
+      2
+     ],
+     [
+      96.38147656577752,
+      1
+     ],
+     [
+      102.33942378724507,
+      2
+     ],
+     [
+      113.95890668211156,
+      3
+     ],
+     [
+      127.90925434355529,
+      4
+     ],
+     [
+      129.00937296277738,
+      3
+     ],
+     [
+      148.32719228377795,
+      2
+     ],
+     [
+      177.10368005798054,
+      3
+     ],
+     [
+      177.65989214177756,
+      2
+     ],
+     [
+      179.31780844551318,
+      3
+     ],
+     [
+      202.667058956777,
+      2
+     ],
+     [
+      204.86326958111016,
+      3
+     ],
+     [
+      205.71877936077584,
+      2
+     ],
+     [
+      210.11748203777682,
+      1
+     ],
+     [
+      211.42244945434987,
+      0
+     ],
+     [
+      228.29732606123957,
+      1
+     ],
+     [
+      233.96581906024016,
+      0
+     ]
+    ]
+   },
+   "standard": {
+    "outputs": [
+     {
+      "agent": "sf",
+      "idx": 0,
+      "start": 0.0,
+      "end": 16.02777777777778,
+      "speed": 7.2,
+      "tokens": 101,
+      "fixed_s": 2.0
+     },
+     {
+      "agent": "sea",
+      "idx": 0,
+      "start": 0.0,
+      "end": 30.52777777777778,
+      "speed": 7.2,
+      "tokens": 173,
+      "fixed_s": 6.5
+     },
+     {
+      "agent": "nyc",
+      "idx": 0,
+      "start": 0.0,
+      "end": 37.77777777777778,
+      "speed": 7.2,
+      "tokens": 200,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "chi",
+      "idx": 0,
+      "start": 0.0,
+      "end": 45.083333333333336,
+      "speed": 7.2,
+      "tokens": 231,
+      "fixed_s": 13.0
+     },
+     {
+      "agent": "sf",
+      "idx": 1,
+      "start": 36.67228753577769,
+      "end": 81.39450975799991,
+      "speed": 7.2,
+      "tokens": 250,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "sea",
+      "idx": 1,
+      "start": 55.618387831777405,
+      "end": 90.67394338733295,
+      "speed": 7.2,
+      "tokens": 202,
+      "fixed_s": 7.0
+     },
+     {
+      "agent": "nyc",
+      "idx": 1,
+      "start": 75.62557334877823,
+      "end": 113.95890668211156,
+      "speed": 7.2,
+      "tokens": 204,
+      "fixed_s": 10.0
+     },
+     {
+      "agent": "chi",
+      "idx": 1,
+      "start": 96.38147656577752,
+      "end": 127.90925434355529,
+      "speed": 7.2,
+      "tokens": 173,
+      "fixed_s": 7.5
+     },
+     {
+      "agent": "sf",
+      "idx": 2,
+      "start": 129.00937296277738,
+      "end": 154.81492851833292,
+      "speed": 7.2,
+      "tokens": 157,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "sea",
+      "idx": 2,
+      "start": 148.32719228377795,
+      "end": 169.82719228377795,
+      "speed": 7.2,
+      "tokens": 126,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "nyc",
+      "idx": 2,
+      "start": 177.65989214177756,
+      "end": 198.04878103066645,
+      "speed": 7.2,
+      "tokens": 118,
+      "fixed_s": 4.0
+     },
+     {
+      "agent": "chi",
+      "idx": 2,
+      "start": 202.667058956777,
+      "end": 221.94483673455477,
+      "speed": 7.2,
+      "tokens": 110,
+      "fixed_s": 4.0
+     }
+    ],
+    "reviews": [
+     {
+      "agent": "sf",
+      "idx": 0,
+      "arrive": 16.02777777777778,
+      "start": 16.02777777777778,
+      "end": 36.67228753577769,
+      "k_after": 1
+     },
+     {
+      "agent": "sea",
+      "idx": 0,
+      "arrive": 30.52777777777778,
+      "start": 36.67228753577769,
+      "end": 55.618387831777405,
+      "k_after": 2
+     },
+     {
+      "agent": "nyc",
+      "idx": 0,
+      "arrive": 37.77777777777778,
+      "start": 55.618387831777405,
+      "end": 75.62557334877823,
+      "k_after": 1
+     },
+     {
+      "agent": "chi",
+      "idx": 0,
+      "arrive": 45.083333333333336,
+      "start": 75.62557334877823,
+      "end": 96.38147656577752,
+      "k_after": 2
+     },
+     {
+      "agent": "sf",
+      "idx": 1,
+      "arrive": 81.39450975799991,
+      "start": 96.38147656577752,
+      "end": 129.00937296277738,
+      "k_after": 3
+     },
+     {
+      "agent": "sea",
+      "idx": 1,
+      "arrive": 90.67394338733295,
+      "start": 129.00937296277738,
+      "end": 148.32719228377795,
+      "k_after": 2
+     },
+     {
+      "agent": "nyc",
+      "idx": 1,
+      "arrive": 113.95890668211156,
+      "start": 148.32719228377795,
+      "end": 177.65989214177756,
+      "k_after": 3
+     },
+     {
+      "agent": "chi",
+      "idx": 1,
+      "arrive": 127.90925434355529,
+      "start": 177.65989214177756,
+      "end": 202.667058956777,
+      "k_after": 3
+     },
+     {
+      "agent": "sf",
+      "idx": 2,
+      "arrive": 154.81492851833292,
+      "start": 202.667058956777,
+      "end": 207.06576163377798,
+      "k_after": 2
+     },
+     {
+      "agent": "sea",
+      "idx": 2,
+      "arrive": 169.82719228377795,
+      "start": 207.06576163377798,
+      "end": 210.11748203777682,
+      "k_after": 1
+     },
+     {
+      "agent": "nyc",
+      "idx": 2,
+      "arrive": 198.04878103066645,
+      "start": 210.11748203777682,
+      "end": 211.42244945434987,
+      "k_after": 0
+     },
+     {
+      "agent": "chi",
+      "idx": 2,
+      "arrive": 221.94483673455477,
+      "start": 221.94483673455477,
+      "end": 227.61332973355536,
+      "k_after": 0
+     }
+    ],
+    "queue": [
+     [
+      0.0,
+      0
+     ],
+     [
+      16.02777777777778,
+      1
+     ],
+     [
+      30.52777777777778,
+      2
+     ],
+     [
+      36.67228753577769,
+      1
+     ],
+     [
+      37.77777777777778,
+      2
+     ],
+     [
+      45.083333333333336,
+      3
+     ],
+     [
+      55.618387831777405,
+      2
+     ],
+     [
+      75.62557334877823,
+      1
+     ],
+     [
+      81.39450975799991,
+      2
+     ],
+     [
+      90.67394338733295,
+      3
+     ],
+     [
+      96.38147656577752,
+      2
+     ],
+     [
+      113.95890668211156,
+      3
+     ],
+     [
+      127.90925434355529,
+      4
+     ],
+     [
+      129.00937296277738,
+      3
+     ],
+     [
+      148.32719228377795,
+      2
+     ],
+     [
+      154.81492851833292,
+      3
+     ],
+     [
+      169.82719228377795,
+      4
+     ],
+     [
+      177.65989214177756,
+      3
+     ],
+     [
+      198.04878103066645,
+      4
+     ],
+     [
+      202.667058956777,
+      3
+     ],
+     [
+      207.06576163377798,
+      2
+     ],
+     [
+      210.11748203777682,
+      1
+     ],
+     [
+      211.42244945434987,
+      0
+     ],
+     [
+      221.94483673455477,
+      1
+     ],
+     [
+      227.61332973355536,
+      0
+     ]
+    ]
+   }
+  },
+  "savings_vs_player": {
+   "time_s": 19.09066907676086,
+   "time_pct": 7.5440346214025755,
+   "human_idle_s": 19.09066907676086,
+   "cost_pct": -81.8829815217047
+  },
+  "agents": [
+   {
+    "id": "sf",
+    "city": "San Francisco"
+   },
+   {
+    "id": "sea",
+    "city": "Seattle"
+   },
+   {
+    "id": "nyc",
+    "city": "New York City"
+   },
+   {
+    "id": "chi",
+    "city": "Chicago"
+   }
+  ],
+  "played_total_s": 253.05723025599946
+ }
+}

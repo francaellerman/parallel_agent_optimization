@@ -11,7 +11,7 @@ overnight pause still shows every turn. Everything else is drawn to scale.
 Usage:
   python plot_trace.py traces/parallel_001/processed.json
   python plot_trace.py traces/parallel_004/processed.json --gap-min 5
-  (default output: analysis/trace_timelines/<trace>.png and .svg)
+  (default output: figures/trace_timelines/<trace>.png and .svg)
 """
 
 import argparse
@@ -173,7 +173,7 @@ def main():
     handles += [Patch(color=WAIT, label="waiting for the human"), Patch(color=BREAK, label="compressed idle")]
     fig.legend(handles=handles, loc="upper left", ncol=len(handles), frameon=False, fontsize=9,
                bbox_to_anchor=(0.085, 1 - 0.5 / fig.get_figheight()))
-    out = args.out or ROOT / "analysis/trace_timelines" / name
+    out = args.out or ROOT / "figures/trace_timelines" / name
     out.parent.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "svg"):
         fig.savefig(f"{out}.{ext}")
