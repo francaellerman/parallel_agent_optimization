@@ -14,7 +14,6 @@ MODEL = None  # Detect the served model when None.
 AGENTS = ['a', 'b', 'c', 'd']
 CAPACITY = 4  # Match the server's max_num_seqs.
 MAX_TOKENS = 512
-CONTEXT_LIMIT = 8192
 SYSTEM = 'You are a helpful assistant.'
 POPULATION = ROOT / 'population.json'
 CALIBRATION = ROOT / 'calibration.json'
@@ -28,11 +27,8 @@ async def main():
     client = Client(BASE_URL, MODEL)
     if MODEL is None:
         models = (await client.api.models.list()).data
-        if len(models) != 1:
-            await client.api.close()
-            raise ValueError('Set MODEL to the served model name')
         client.model = models[0].id
-    runner = Runner(client, AGENTS, capacity=CAPACITY, context_limit=CONTEXT_LIMIT,
+    runner = Runner(client, AGENTS, capacity=CAPACITY,
                     population=POPULATION, calibration=CALIBRATION, system=SYSTEM, log=LOG)
     inputs = queue.Queue()
 

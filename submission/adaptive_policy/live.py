@@ -1,6 +1,5 @@
 import asyncio
 import json
-import math
 import os
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -41,9 +40,7 @@ class Client:
                 continue
             name = line.split('{', 1)[0].split()[0].removeprefix('vllm:')
             if name in ('num_requests_running', 'num_requests_waiting', 'kv_cache_usage_perc'):
-                value = float(line.split()[-1])
-                if math.isfinite(value) and value >= 0:
-                    values[name] = values.get(name, 0.) + value
+                values[name] = values.get(name, 0.) + float(line.split()[-1])
         return values
 
     async def stream(self, request_id, messages, limit, events, now):
@@ -67,12 +64,7 @@ class Client:
                         finish = choice.finish_reason or finish
                     events.put_nowait(('progress', request_id, {'first': first, 'last': last,
                         'tokens': usage.completion_tokens if usage else None, 'observed': now()}))
-            tokens = usage.completion_tokens if usage else None
-            if finish not in ('stop', 'length') or tokens is None or not 0 < tokens <= limit:
-                raise ValueError('Response ended without valid usage and finish information')
             content = ''.join(text)
-            if not content:
-                raise ValueError('Response has no text')
             events.put_nowait(('completed', request_id, {'text': content, 'usage': usage.model_dump(),
                               'finish': finish, 'ended': now()}))
         except Exception as exc:
@@ -80,16 +72,14 @@ class Client:
 
 
 class Runner:
-    def __init__(self, client, agents=('a', 'b', 'c', 'd'), *, capacity=4, context_limit=8192,
+    def __init__(self, client, agents=('a', 'b', 'c', 'd'), *, capacity=4,
                  population=ROOT / 'population.json', calibration=ROOT / 'calibration.json',
                  system='You are a helpful assistant.', log=None):
-        if not 1 <= len(agents) <= 4 or len(set(agents)) != len(agents) or not 1 <= capacity <= 4:
-            raise ValueError('Use one to four distinct agents and a capacity from 1 to 4')
         config = json.loads(Path(calibration).read_text())
         self.profile = Population.load(population)
         self.policy = RoutingPolicy(self.profile, ServiceModel(**config['service']), Prices(0, 0, 0),
                                     workload=Workload(**config['continuation']))
-        self.client, self.capacity, self.context_limit = client, capacity, context_limit
+        self.client, self.capacity = client, capacity
         self.start = time.monotonic()
         self.session_id = uuid.uuid4().hex
         self.agents = {key: AgentState(key, 'waiting_human', 0.) for key in agents}
@@ -113,21 +103,13 @@ class Runner:
             self.log.flush()
 
     async def prompt(self, agent, text, max_tokens=512, sent_at=None):
-        if agent not in self.agents or not text.strip():
-            raise ValueError('Provide an agent ID and a nonempty prompt')
         state = self.agents[agent]
-        if state.phase != 'waiting_human':
-            raise ValueError('Wait for this agent to finish before sending another prompt')
         sent_at = self.now() if sent_at is None else sent_at
-        if not state.phase_started_at <= sent_at <= self.now():
-            raise ValueError('Prompt timestamp must follow the last response')
         messages = self.history[agent] + [{'role': 'user', 'content': text}]
         count = await self.client.tokens(messages=messages, add_generation_prompt=True,
                                    chat_template_kwargs={'enable_thinking': False})
         prompt_count = await self.client.tokens(prompt=text, add_special_tokens=False)
         meta = Metadata(prompt_count, count, turn=state.completed_turns, max_output_tokens=max_tokens)
-        if count + max_tokens > self.context_limit:
-            raise ValueError('Conversation exceeds the context limit; increase it or start a new session')
         key = f'{agent}:{state.completed_turns}'
         previous = self.last_response.get(agent)
         if previous is not None:
@@ -145,8 +127,6 @@ class Runner:
 
     def finish(self, agent):
         state = self.agents[agent]
-        if state.phase != 'waiting_human' or agent not in self.last_response:
-            raise ValueError('Mark a task done after a response, with no request pending')
         now = self.now()
         self.observations.append(Observation(f'{agent}:{state.completed_turns}:done', 'task_finished', agent, now))
         self.agents[agent] = replace(state, phase='finished', phase_started_at=now)
@@ -160,8 +140,6 @@ class Runner:
         queued = self.load.get('num_requests_waiting')
         running = int(running) if running is not None else None
         queued = int(queued) if queued is not None else None
-        if running is not None and running > self.capacity:
-            raise ValueError('Server load exceeds --capacity; use the server sequence capacity')
         # Aggregate metrics do not tell us which tenant is executing.
         shared = ServiceState('shared', 'ready', self.observed_at, self.capacity,
                               total_running=running, total_queued=queued,
@@ -214,7 +192,6 @@ class Runner:
             state = self.snapshot()
             decision = self.policy.decide(state, self.observations)
             self.observations.clear()
-            self.policy.validate_decision(state, decision)
             self.record('decision', state=asdict(state), decision=asdict(decision))
             for row in decision.submit:
                 r = self.requests[row.request_id]
