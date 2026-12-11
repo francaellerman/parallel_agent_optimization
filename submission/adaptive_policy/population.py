@@ -46,10 +46,6 @@ class Population:
         return True
 
     def observe_output(self, *, event_id, metadata, output_tokens, truncated=False, next_phase=None):
-        if type(output_tokens) is not int or output_tokens <= 0:
-            raise ValueError("output_tokens must be a positive integer")
-        if next_phase is not None and next_phase not in ("review", "tool", "done"):
-            raise ValueError("invalid next_phase")
         if self._seen(event_id):
             return False
         method = self.output.update_censored if truncated else self.output.update
@@ -71,8 +67,6 @@ class Population:
         return True
 
     def _seen(self, event_id):
-        if not isinstance(event_id, str) or not event_id:
-            raise ValueError("event_id must be a nonempty stable identifier")
         return event_id in self.seen_events
 
     def save(self, path):

@@ -68,7 +68,7 @@ class Client:
                     events.put_nowait(('progress', request_id, {'first': first, 'last': last,
                         'tokens': usage.completion_tokens if usage else None, 'observed': now()}))
             tokens = usage.completion_tokens if usage else None
-            if finish not in ('stop', 'length') or type(tokens) is not int or not 0 < tokens <= limit:
+            if finish not in ('stop', 'length') or tokens is None or not 0 < tokens <= limit:
                 raise ValueError('Response ended without valid usage and finish information')
             content = ''.join(text)
             if not content:
@@ -113,8 +113,6 @@ class Runner:
             self.log.flush()
 
     async def prompt(self, agent, text, max_tokens=512, sent_at=None):
-        if self.closed:
-            raise ValueError('Runner is closed')
         if agent not in self.agents or not text.strip():
             raise ValueError('Provide an agent ID and a nonempty prompt')
         state = self.agents[agent]
@@ -175,8 +173,6 @@ class Runner:
             tuple(self.agents.values()), (shared, reserved), {'shared': self.capacity, 'reserved': self.capacity}, 0.)
 
     async def tick(self, dispatch=True):
-        if self.closed:
-            raise ValueError('Runner is closed')
         updates = []
         while True:
             try:

@@ -91,76 +91,18 @@ class SessionSnapshot:
     def __post_init__(self):
         for name in ('now', 'budget', 'spent', 'committed'):
             positive(getattr(self, name), name, allow_zero=True)
-        if not self.session_id or type(self.revision) is not int or self.revision < 0:
-            raise ValueError('invalid session identity or revision')
-        services = {s.backend_id: s for s in self.services}
         agents = {a.agent_id: a for a in self.agents}
-        if len(services) != len(self.services) or set(services) != {'shared', 'reserved'}:
-            raise ValueError('expected distinct shared and reserved services')
         if len(agents) != len(self.agents) or not 1 <= len(agents) <= 4:
             raise ValueError('expected one to four distinct agents')
-        if set(self.max_outstanding) != set(services):
-            raise ValueError('each service needs an admission cap')
-        ids = {r.request_id for r in self.requests}
-        if len(ids) != len(self.requests) or len({r.agent_id for r in self.requests}) != len(ids):
-            raise ValueError('one distinct current request per agent')
-        for s in self.services:
-            if s.state not in ('unavailable', 'stopped', 'starting', 'ready'):
-                raise ValueError('invalid service state')
-            if type(s.sequence_capacity) is not int or s.sequence_capacity < 1:
-                raise ValueError('service capacity must be positive')
-            cap = self.max_outstanding[s.backend_id]
-            if type(cap) is not int or not 1 <= cap <= s.sequence_capacity:
-                raise ValueError('invalid admission cap')
-            if not 0 <= s.observed_at <= self.now:
-                raise ValueError('invalid service observation time')
-            for total, ours in ((s.total_running, s.our_running), (s.total_queued, s.our_queued)):
-                if any(n is not None and (type(n) is not int or n < 0) for n in (total, ours)):
-                    raise ValueError('counts must be nonnegative integers or unknown')
-                if total is not None and ours is not None and ours > total:
-                    raise ValueError('own count exceeds total count')
-            if s.total_running is not None and s.total_running > s.sequence_capacity:
-                raise ValueError('running count exceeds capacity')
-            if s.kv_cache_usage is not None and not 0 <= s.kv_cache_usage <= 1:
-                raise ValueError('invalid cache usage')
-            if s.lease_started_at is not None and not 0 <= s.lease_started_at <= self.now:
-                raise ValueError('invalid lease start')
-            if s.paid_until is not None and (not math.isfinite(s.paid_until) or s.paid_until < 0):
-                raise ValueError('invalid paid interval')
-        for a in self.agents:
-            if a.phase not in ('ready', 'request_outstanding', 'waiting_human', 'waiting_tool', 'finished'):
-                raise ValueError('invalid agent phase')
-            if not 0 <= a.phase_started_at <= self.now:
-                raise ValueError('invalid agent phase timestamp')
-            if any(type(n) is not int or n < 0 for n in (a.completed_turns, a.last_prompt_tokens, a.last_response_tokens)):
-                raise ValueError('invalid agent metadata')
-            if a.phase in ('ready', 'request_outstanding') and a.current_request_id not in ids:
-                raise ValueError('active agent needs a current request')
-            if a.phase not in ('ready', 'request_outstanding') and a.current_request_id is not None:
-                raise ValueError('waiting or finished agent cannot have a current request')
+        if {s.backend_id for s in self.services} != {'shared', 'reserved'}:
+            raise ValueError('expected shared and reserved services')
+        if len({r.request_id for r in self.requests}) != len(self.requests):
+            raise ValueError('duplicate request ID')
+        if len({r.agent_id for r in self.requests}) != len(self.requests):
+            raise ValueError('one current request per agent')
         for r in self.requests:
-            r.metadata
-            if not r.request_id or r.agent_id not in agents or agents[r.agent_id].current_request_id != r.request_id:
+            if agents[r.agent_id].current_request_id != r.request_id:
                 raise ValueError('request/agent identity mismatch')
-            if r.status not in ('ready', 'submitted', 'queued', 'prefill', 'generating'):
-                raise ValueError('invalid request status')
-            if agents[r.agent_id].phase != ('request_outstanding' if r.outstanding else 'ready'):
-                raise ValueError('request/agent phase mismatch')
-            stamps = [x for x in (r.ready_at, r.submitted_at, r.execution_started_at,
-                                  r.first_token_at, r.last_token_at, r.progress_observed_at) if x is not None]
-            if stamps != sorted(stamps) or any(not math.isfinite(x) or not 0 <= x <= self.now for x in stamps):
-                raise ValueError('request timestamps must be ordered on the session clock')
-            if r.outstanding and (r.submitted_at is None or r.backend_id not in services):
-                raise ValueError('outstanding request needs backend and submission time')
-            if not r.outstanding and (r.backend_id is not None or r.submitted_at is not None):
-                raise ValueError('ready request cannot already be submitted')
-            if r.generated_tokens is not None and (type(r.generated_tokens) is not int or not 0 <= r.generated_tokens <= r.max_output_tokens):
-                raise ValueError('invalid observed token count')
-            if r.generated_tokens is not None and r.outstanding and r.progress_observed_at is None:
-                raise ValueError('known progress needs an observation timestamp')
-            for backend, tokens in r.cached_tokens_by_backend.items():
-                if backend not in services or (tokens is not None and (type(tokens) is not int or not 0 <= tokens <= r.input_tokens)):
-                    raise ValueError('invalid cache observation')
 
     def fingerprint(self):
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
@@ -240,12 +182,8 @@ class RoutingPolicy:
             if not e.event_id or e.agent_id not in agents or not 0 <= e.ended_at <= state.now:
                 raise ValueError('invalid completed observation')
             if e.kind == 'request_completed':
-                if not e.request_id or e.metadata is None or e.backend_id not in ('shared', 'reserved'):
-                    raise ValueError('completed request needs identity, metadata and backend')
-                if e.finish_reason not in ('stop', 'length') or type(e.output_tokens) is not int or e.output_tokens < 1:
+                if e.finish_reason not in ('stop', 'length') or not 0 < e.output_tokens <= e.metadata.max_output_tokens:
                     raise ValueError('only successful responses train the output model')
-                if e.output_tokens > e.metadata.max_output_tokens:
-                    raise ValueError('output exceeds its limit')
                 if self.online:
                     self.population.observe_output(event_id=key, metadata=e.metadata, output_tokens=e.output_tokens,
                                                    truncated=e.finish_reason == 'length')
@@ -497,13 +435,9 @@ class RoutingPolicy:
         ids = [s.request_id for s in decision.submit]
         if len(set(ids)) != len(ids) or not set(ids) <= ready:
             raise ValueError('submission is duplicated or not ready')
-        if set(decision.remaining_queue_order) != ready - set(ids) or len(set(decision.remaining_queue_order)) != len(decision.remaining_queue_order):
-            raise ValueError('remaining queue must contain every deferred request once')
-        if set(decision.max_outstanding) != set(services):
-            raise ValueError('missing service cap')
         for name, s in services.items():
             cap = decision.max_outstanding[name]
-            if type(cap) is not int or not 1 <= cap <= s.sequence_capacity:
+            if not 1 <= cap <= s.sequence_capacity:
                 raise ValueError('invalid cap')
             selected = sum(row.backend_id == name for row in decision.submit)
             current = sum(r.outstanding and r.backend_id == name for r in state.requests)

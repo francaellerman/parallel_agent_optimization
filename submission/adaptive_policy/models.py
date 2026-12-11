@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 import math
 
 
@@ -17,13 +17,10 @@ class Metadata:
     cached_tokens: int = 0
 
     def __post_init__(self):
-        for name, value in asdict(self).items():
-            if type(value) is not int or value < 0:
-                raise ValueError(f"{name} must be a nonnegative integer")
-        if self.max_output_tokens == 0 or self.cached_tokens > self.input_tokens:
-            raise ValueError("invalid output limit or cache count")
-        if self.prompt_tokens > self.input_tokens:
-            raise ValueError("prompt_tokens cannot exceed the full input_tokens")
+        if not 0 <= self.cached_tokens <= self.input_tokens or self.max_output_tokens <= 0:
+            raise ValueError("invalid cache count or output limit")
+        if not 0 <= self.prompt_tokens <= self.input_tokens:
+            raise ValueError("prompt length must fit the input")
 
     def output_features(self):
         return (1.0, math.log1p(self.prompt_tokens / 128), math.log1p(self.turn))
@@ -44,21 +41,6 @@ class LogRegression:
         positive(self.noise, "noise")
         if len(self.weights) != 3 or len(self.covariance) != 3 or any(len(row) != 3 for row in self.covariance):
             raise ValueError("regression must have three coefficients")
-        if not all(math.isfinite(x) for x in self.weights + sum(self.covariance, [])):
-            raise ValueError("nonfinite regression coefficients")
-        lower = [[0.0] * 3 for _ in range(3)]
-        for i in range(3):
-            for j in range(i + 1):
-                if not math.isclose(self.covariance[i][j], self.covariance[j][i], abs_tol=1e-10):
-                    raise ValueError("covariance must be symmetric")
-                value = self.covariance[i][j] - sum(lower[i][k] * lower[j][k] for k in range(j))
-                if i == j:
-                    positive(value, "covariance diagonal")
-                    lower[i][j] = math.sqrt(value)
-                else:
-                    lower[i][j] = value / lower[j][j]
-        if type(self.observations) is not int or self.observations < 0:
-            raise ValueError("invalid observation count")
 
     def predict(self, features):
         mean = sum(w * x for w, x in zip(self.weights, features))
@@ -120,8 +102,6 @@ class ServiceModel:
             positive(getattr(self, name), name, allow_zero=True)
         positive(self.shared_step_s + self.per_request_step_s, "decode step")
         positive(self.prefill_tokens_per_s, "prefill throughput")
-        if type(self.max_num_batched_tokens) is not int or self.max_num_batched_tokens < 4:
-            raise ValueError("max_num_batched_tokens must be an integer >= 4")
 
     def step_seconds(self, contexts):
         return (self.shared_step_s + self.per_request_step_s * len(contexts)

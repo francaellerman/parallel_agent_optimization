@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-import math
 import statistics
 
 
@@ -9,11 +8,6 @@ class Workload:
     continued: int
     input_growth: float
 
-    def __post_init__(self):
-        if any(type(n) is not int or n < 0 for n in (self.completed, self.continued)):
-            raise ValueError("workflow counts must be nonnegative integers")
-        if not math.isfinite(self.input_growth) or self.input_growth < 0:
-            raise ValueError("input growth must be finite and nonnegative")
 
     @classmethod
     def fit(cls, trials):
