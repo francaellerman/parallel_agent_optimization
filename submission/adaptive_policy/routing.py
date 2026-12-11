@@ -65,6 +65,7 @@ class ServiceState:
     paid_until: float | None = None
 
     def load(self, now, max_age=2.):
+        # Old load readings do not mean the server is idle.
         fresh = 0 <= now - self.observed_at <= max_age
         running, queued = (self.total_running, self.total_queued) if fresh else (None, None)
         state = 'unknown'
@@ -276,8 +277,10 @@ class RoutingPolicy:
         def key(r):
             age = state.now - r.ready_at
             window = self.after_response(r)
+            # Let old requests go first so they do not keep getting skipped.
             if age >= self.max_wait_s:
                 return (0, r.ready_at, r.request_id)
+            # Start longer human windows earlier so other work can overlap them.
             return (1, -window, -self.remaining(r), r.request_id)
         return sorted((r for r in state.requests if not r.outstanding), key=key)
 
@@ -436,6 +439,7 @@ class RoutingPolicy:
             if self.mode == 'reserved' or (load['queued'] or 0) >= 4:
                 routes = {r.request_id: 'reserved' for r in ready}
                 reason = self.mode + '_baseline'
+        # Lower the cap only if it helps with short and long estimates too.
         chosen_caps = dict(caps)
         if self.mode == 'adaptive' and known_load and ready and not any(state.now - r.ready_at >= self.max_wait_s for r in ready):
             for name, s in services.items():
@@ -448,6 +452,7 @@ class RoutingPolicy:
                         chosen_caps = trial_caps
                         reason = 'reduce_interference'
         caps = chosen_caps
+        # Try shared capacity before dropping work that does not fit the budget.
         if self.cost(state, routes, caps) > state.budget + 1e-10:
             routes = {r.request_id: 'shared' for r in ready if services['shared'].state == 'ready'}
             reason = 'budget_fallback'

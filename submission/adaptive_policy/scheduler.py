@@ -138,6 +138,7 @@ class Scheduler:
         self.aging_s, self.switch_margin_s = aging_s, switch_margin_s
 
     def _rng(self, sample, key, stage, index=0):
+        # Compare actions using the same random draws.
         value = f"{self.seed}:{sample}:{key}:{stage}:{index}".encode()
         return random.Random(int.from_bytes(hashlib.sha256(value).digest()[:8], "big"))
 
