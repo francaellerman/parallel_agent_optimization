@@ -1,7 +1,6 @@
 File Descriptions:
 
 run_policy.py: Settings and terminal chat for the four agents.
-requirements-policy.txt: Packages needed to run the code.
 
 In adaptive_policy/:
 policy.py: Decides which requests to send next, how many to send at once and whether to use shared or reserved service.
@@ -14,4 +13,4 @@ trained_models.json: Starting values for the trained models.
 timing_config.json: Measured inference timing and follow-up settings.
 __init__.py: Makes the classes available to import.
 
-With vLLM serving LiquidAI/LFM3-1.7B, set BASE_URL and CAPACITY in run_policy.py to match the server, then from submission/ run `python -m pip install -r requirements-policy.txt` and `python run_policy.py`.
+With vLLM serving LiquidAI/LFM3-1.7B, set BASE_URL and CAPACITY in run_policy.py to match the server, then from submission/ run `python run_policy.py` (with openai and httpx installed).
