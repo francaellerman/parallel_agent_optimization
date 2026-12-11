@@ -1,0 +1,16 @@
+{
+  "service": {
+    "shared_step_s": 0.010056149109804052,
+    "per_request_step_s": 0.00023609482548372766,
+    "context_step_s_per_1k": 0,
+    "prefill_tokens_per_s": 1725.0120490366558,
+    "max_num_batched_tokens": 2048
+  },
+  "continuation": {
+    "completed": 128,
+    "continued": 256,
+    "input_growth": 61.375
+  },
+  "calibration": "Previous measured PC office benchmark; no current evaluation outcomes used",
+  "source_sha256": "3caf67d3ba61c338a3cd642e50a048b2cbbec631b69588d11e60b0fa40cc24a3"
+}

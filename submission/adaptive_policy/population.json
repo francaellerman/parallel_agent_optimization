@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "kind": "swe_chat_population",
+  "human_target": "elapsed_response_window_seconds",
+  "window": {
+    "weights": [
+      4.375641032469623,
+      0.2921395605507415,
+      0.11801625861351606
+    ],
+    "covariance": [
+      [
+        0.534288387884021,
+        -0.010351714081959841,
+        -0.0026675902734497616
+      ],
+      [
+        -0.010351714081959841,
+        0.00858477975873805,
+        -0.0012915699603587817
+      ],
+      [
+        -0.0026675902734497664,
+        -0.0012915699603587795,
+        0.015058095740736022
+      ]
+    ],
+    "noise": 1.690622453793738,
+    "observations": 0
+  },
+  "output": {
+    "weights": [
+      5.539856811961039,
+      0.06068048555836986,
+      -0.00714713256715227
+    ],
+    "covariance": [
+      [
+        0.10739713965392322,
+        -0.00022713351099926728,
+        -0.00020441092893611664
+      ],
+      [
+        -0.00022713351099926704,
+        0.00039103073145946526,
+        6.0090363660071934e-05
+      ],
+      [
+        -0.0002044109289361167,
+        6.009036366007172e-05,
+        0.00013714991529353846
+      ]
+    ],
+    "noise": 0.9470277742124069,
+    "observations": 0
+  },
+  "tool": {
+    "weights": [
+      -1.2095077815607282,
+      0.0,
+      0.0
+    ],
+    "covariance": [
+      [
+        0.9230123994408739,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1e-10,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1e-10
+      ]
+    ],
+    "noise": 2.74233704762262,
+    "observations": 0
+  },
+  "call_outcomes": [
+    2.7131493484563323,
+    21.132534921421716,
+    0.0
+  ],
+  "evidence": {
+    "source": "SALT-NLP/SWE-chat",
+    "prepared_sha256": "a2370bf0f82175e78bab853d5dbbb2a91bc2a108874625db5e82a37e2ee4f9c8",
+    "seed": 0,
+    "data_audit": {
+      "window_unreliable_agent_boundary": 1437,
+      "final_window_unobserved_not_task_success": 150,
+      "initial_window_unknown_excluded": 314,
+      "parsed_sessions": 314,
+      "output_missing_terminal_event": 8655,
+      "output_missing_usage": 122,
+      "output_inconsistent_usage": 1,
+      "window_labels": 1185,
+      "output_labels": 13095,
+      "tool_interval_labels": 10434,
+      "independent_groups": 63,
+      "source_revision": "202b071f18e03c79df5a7287565ce2ebc5ee7756",
+      "grouping": "attributed user, merged across shared logical assistant responses",
+      "selection": "Claude Code, >=3 prompts, 0<output_tokens<50000, noncompact, attributed user; hashed bounded sample",
+      "tokenizer_sha256": "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701",
+      "tokenizer": "LiquidAI/LFM3-1.7B@1da06bec6a819da10b54c67e5c90972b46d81871; length features only"
+    },
+    "label_semantics": {
+      "window": "elapsed from completed agent turn to next human prompt",
+      "output": "recorded tokens in one logical assistant API response",
+      "tool": "observed tool-call to all matching results within the same human turn"
+    },
+    "limitations": [
+      "Window time includes waiting and interruptions; it is not active review effort.",
+      "Recorded source-model output tokens are a transfer prior, not LFM measurements.",
+      "Trace endings are not successful-task-completion labels.",
+      "Historical windows do not identify the causal effect of review recommendations.",
+      "The bounded multi-turn Claude Code sample is not the entire SWE-chat population."
+    ],
+    "original_artifact_sha256": "4a3347014134cb7a81bc9e29f1fa3ec1bfab6b36f0f80abb4414c10579272fe2"
+  }
+}
