@@ -73,7 +73,6 @@
   .actions { display: flex; justify-content: flex-end; gap: 8px; }
   .idle { color: var(--ink2); text-align: center; padding-top: 80px; }
 
-  /* game chooser */
   #choose h2 { margin: 6px 0 4px; }
   .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
   .game { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
@@ -144,15 +143,15 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const SLOTS = ["var(--c1)", "var(--c2)", "var(--c3)"];
-let COLOR = {};                                   // agent id -> color, by the agent's position in its game
+let COLOR = {};
 const setColors = agents => { COLOR = {}; agents.forEach((a, i) => COLOR[a.id] = SLOTS[i % SLOTS.length]); };
-const priceWith = r => s => r / (1 + r - s);      // price multiple at s x the base speed (pricing.PriceCurve)
-let TINFO = [], curveR = 1.4533, ABS = false;      // the game's speed buttons; absolute = speeds shown in tok/s
+const priceWith = r => s => r / (1 + r - s);
+let TINFO = [], curveR = 1.4533, ABS = false;
 const price = s => { const x = TINFO.find(x => Math.abs(x.t - s) < 1e-6); return x ? x.price : priceWith(curveR)(s); };
 const setGame = (tiers, r, absolute) => { TINFO = tiers; curveR = r; ABS = absolute; };
 const spd = (speed, base) => ABS ? `${speed.toFixed(0)} tok/s` : `${(speed / base).toFixed(1)}×`;
 const usd = x => x.tokens * x.dollars_per_m_tokens / 1e6;     // $ for the whole game
-const money = v => `$${v.toFixed(3)}`;               // token cost in dollars, always 3 decimals
+const money = v => `$${v.toFixed(3)}`;
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 let ws, S = null, clockAt = 0, clockRecv = 0, tier = null, results = null, shownQueue = [], searching = false;
@@ -200,7 +199,6 @@ function renderChoose() {
   $("games").querySelectorAll("button").forEach(b => b.onclick = () => ws.send(JSON.stringify({type: "start", scenario: b.dataset.g})));
 }
 
-// ------------------------------------------------------------------ agents at work
 function doing(o, now) {                           // one line: what the agent is doing right now
   const p = o.pieces.filter(p => p.start <= now).pop();
   if (!p) return "";
@@ -226,12 +224,11 @@ function renderWorking() {
   $("finished").textContent = done.length ? `Finished: ${done.join(", ")}` : "";
 }
 
-// ------------------------------------------------------------------ the queue
 function renderQueue() {
   const now = gameNow(), keys = S.queue.map(q => `${q.agent}/${q.idx}`);
   $("qcount").textContent = S.queue.length;
   $("qcount").classList.toggle("alert", S.queue.length > 1);
-  if (keys.join() !== shownQueue.join()) {           // rebuild only when the queue changes, animating new arrivals
+  if (keys.join() !== shownQueue.join()) {
     $("queue").innerHTML = S.queue.length ? S.queue.map((q, i) => `<div class="ticket ${shownQueue.includes(keys[i]) ? "" : "new"}"
         style="--c:${COLOR[q.agent]}"><b>${esc(name(q.agent))}</b>
         <small>${q.final ? "to confirm" : "question " + (q.idx + 1)} · waiting <span data-arrive="${q.arrive}"></span></small></div>`).join("")
@@ -276,7 +273,7 @@ function renderYou() {
   renderTimer();
 }
 
-function renderTiers() {                           // no tier is selected until the player picks one
+function renderTiers() {
   $("tiers").style.setProperty("--n", TINFO.length);
   $("tiers").innerHTML = TINFO.map(x => `<button class="tier ${x.t === tier ? "on" : ""}" data-t="${x.t}">
       <span class="big">${esc(x.label)}</span>${x.sub.split(" · ").map(t => `<small>${esc(t)}</small>`).join("")}</button>`).join("");
@@ -304,7 +301,6 @@ function send(text) {
   ws.send(JSON.stringify({type: "reply", agent: c.agent, idx: c.idx, text, tier: c.final ? 1.0 : tier}));
 }
 
-// ------------------------------------------------------------------ results
 let NAMES = {player: "Your choices", optimal: "Best speeds", all_1x: "Everything at 1×"};
 let playhead = null, playStart = 0;
 const signed = (v, unit) => `${v >= 0 ? "−" : "+"}${Math.abs(v).toFixed(0)}${unit}`;
@@ -341,7 +337,7 @@ function renderResults() {
   drawTimeline(playhead);
 }
 
-function renderSameTime(r) {                     // goal: the cheapest speeds that finish no later than all at 1x
+function renderSameTime(r) {
   const m = r.metrics, base = `${r.base_speed.toFixed(0)} tok/s`, oneX = TINFO.find(x => x.t === 1);
   NAMES = {player: "Your choices", optimal: "Best speeds", all_1x: `Everything at ${base}`};
   const pct = (x, y) => `${x >= y ? "+" : "−"}${Math.abs(100 * (x - y) / y).toFixed(0)}%`;
@@ -417,7 +413,7 @@ const rect = (x, y, w, h, c, tip, op = 1) => w <= 0 ? "" :
   `<rect x="${x}" y="${y}" width="${Math.max(w - 2, 1)}" height="${h}" rx="3" fill="${c}" fill-opacity="${op}" data-tip="${esc(tip)}"/>`;
 const niceStep = total => [15, 30, 60, 120, 300, 600].find(s => total / s <= 10) || 1200;
 
-$("play").onclick = () => {                       // the algorithm's run, drawn as it happens, 12x real time
+$("play").onclick = () => {
   const total = results.metrics.optimal.total_s; playStart = performance.now(); playhead = 0;
   const tick = () => { playhead = (performance.now() - playStart) / 1000 * 12;
     if (playhead >= total) { playhead = null; drawTimeline(null); return; }

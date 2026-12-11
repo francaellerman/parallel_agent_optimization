@@ -17,7 +17,6 @@ busy, engaged = defaultdict(list), defaultdict(list)   # user -> [(start, end, s
 for sid, g in conv.groupby("session_id", sort=False):
     t, tt = g.t.to_numpy(), g.turn_type.to_numpy()
     u = user_of[sid]
-    # engaged: all activity, split at gaps > GAP
     s = t[0]
     for a, b in zip(t[:-1], t[1:]):
         if b - a > GAP:
@@ -80,8 +79,6 @@ def analyze(intervals, name, min_ep=300):
 ep_busy = analyze(busy, "AGENTS BUSY AT ONCE (prompt -> agent's last action)")
 ep_eng = analyze(engaged, "SESSIONS ENGAGED AT ONCE (activity incl. human turns, split at 15-min gaps)")
 
-# candidate datapoints for the backlog simulator: engaged episodes with peak 3-4,
-# >= 20 min long, all sessions Claude Code (parse_swe_chat.py handles that format)
 rows = []
 for ep in ep_eng:
     if 3 <= ep["peak"] <= 4 and ep["end"] - ep["start"] >= 1200:

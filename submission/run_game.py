@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Start the speed game server on localhost (default http://127.0.0.1:8090).
-
-    python3 run_game.py                 # from any directory
-    python3 run_game.py --port 8091     # same options as speed_game/server.py
-
-The first run creates a virtual environment in submission/.venv and installs the
-game's packages into it (needs internet once). Later runs reuse it.
-"""
-
 import os
 import subprocess
 import sys
@@ -25,7 +16,6 @@ def in_venv() -> bool:
 
 
 def ensure_venv() -> None:
-    """Create .venv and install the game's packages, then re-run this script with its Python."""
     if not VENV_PY.exists():
         print(f"Creating virtual environment in {VENV} ...", flush=True)
         venv.create(VENV, with_pip=True)
@@ -40,7 +30,7 @@ def ensure_venv() -> None:
 
 if __name__ == "__main__":
     if not in_venv():
-        ensure_venv()                   # does not return
+        ensure_venv()
     sys.path.insert(0, str(HERE))
     os.chdir(HERE)                      # so finished games are saved to speed_game/games/
     from speed_game.server import main

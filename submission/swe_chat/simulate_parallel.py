@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Replay independent sessions on one clock, with overlapping human windows."""
-
 import argparse
 import heapq
 import json

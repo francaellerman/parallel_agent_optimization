@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Convert Claude Code SWE-chat JSONL into timed human/agent blocks."""
-
 import argparse
 import json
 from datetime import datetime

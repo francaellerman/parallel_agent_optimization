@@ -1,26 +1,4 @@
 #!/usr/bin/env python3
-"""Live timeline of a real parallel-agent trace (processed.json from parse_swe_chat.py).
-
-One column per agent session, one row per --row-seconds of trace time, time
-flowing down, played back at --speedup x real time:
-
-  blue cells   agent working (first row shows the prompt that started the turn)
-  blank cells  agent done with its turn, waiting for the human's next prompt
-  dim dots     session not open yet / already over
-  human col    the human sends a prompt (-> which agent)
-  waiting col  how many agents are waiting on the human right now (the backlog)
-
-At the end (or Ctrl-C) it prints, for the window shown: how fast agent turns
-finished (queries for the human) vs. how fast the human sent prompts, the
-backlog, and how each agent split its time.
-
-Usage:
-  python visualize_trace.py                                  # traces/parallel_005, 2026-08-10 11:30-21:20
-  python visualize_trace.py traces/parallel_001/processed.json --start 0 --end 600
-  python visualize_trace.py --row-seconds 30 --speedup 60    # finer rows, slower playback
-  python visualize_trace.py --speedup 0                      # print instantly
-"""
-
 import argparse
 import json
 import shutil
@@ -68,7 +46,6 @@ def load(path):
 
 
 def parse_time(value, origin):
-    """ISO timestamp, or seconds after the trace origin."""
     try:
         return origin + float(value)
     except ValueError:
@@ -84,7 +61,7 @@ class Timeline:
         self.sessions, self.t0, self.t1, self.row, self.color = sessions, t0, t1, row, color
         cols = shutil.get_terminal_size((120, 40)).columns
         self.width = max(12, min(24, (cols - 7 - 16 - 9) // len(sessions) - 1))
-        self.shown = set()  # (session index, block index) already labelled
+        self.shown = set()
 
     def cell(self, kind, text):
         w = self.width

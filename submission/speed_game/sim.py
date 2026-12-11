@@ -1,31 +1,3 @@
-"""Event-driven replay of a game, and the search for the best speed for every block.
-
-The world:
-  * every agent works through its turns ("blocks") one after another; block i takes
-    tokens_i / speed + fixed_i seconds (fixed_i: its tool calls, which take as long at
-    any model speed);
-  * a finished block's question joins the human's queue; the human answers the oldest
-    one, taking the time the player actually took on that question (`human_s`);
-  * the answer starts that agent's next block. All agents start at time 0.
-
-Replaying the player's own speeds reproduces their game exactly (tested), so other
-speed choices can be compared under the same human.
-
-The optimiser tries every combination of speed tiers for every block (4 tiers, 9 blocks:
-262,144 replays) and keeps the one with the lowest
-
-    J = cost / cost(all 1x) + w * time / time(all 1x)
-
-cost = sum over blocks of tokens x price multiple (a pricing.PriceCurve); time = until the last
-answer is sent. In dollars, a game's tokens cost a fraction of a cent while any value of
-human time is dollars per hour, so time would swamp everything; both are compared
-relative to running everything at 1x instead. w = how many % of token cost one % of total
-time is worth; DEFAULT_W = 1 weighs them equally: 10% longer is worth 10% of the bill.
-It knows in hindsight how long the human took on each question, so it is the best any
-speed policy could have done in this game: an upper bound, not something a live policy
-could match.
-"""
-
 from __future__ import annotations
 
 import heapq
@@ -46,7 +18,7 @@ class Message:
     idx: int
     tokens: int
     human_s: float                     # time the human took to answer it
-    fixed_s: float = 0.0               # tool time in the block, independent of speed
+    fixed_s: float = 0.0
 
 
 @dataclass
@@ -55,7 +27,7 @@ class Run:
     base_speed: float
     curve: PriceCurve = LITHOS
     outputs: list[dict] = field(default_factory=list)   # agent, idx, start, end, speed, tokens, fixed_s
-    reviews: list[dict] = field(default_factory=list)   # agent, idx, arrive, start, end, k_after
+    reviews: list[dict] = field(default_factory=list)
     queue: list[tuple[float, int]] = field(default_factory=list)   # (time, questions waiting) steps
 
     def metrics(self) -> dict:
@@ -65,9 +37,9 @@ class Run:
         units = sum(o["tokens"] * self.curve.multiple(o["speed"] / self.base_speed) for o in self.outputs)
         return {
             "policy": self.policy,
-            "total_s": end,                                        # until the last answer is sent
+            "total_s": end,
             "human_idle_s": end - busy,                            # human with nothing to answer
-            "agent_wait_s": sum(r["start"] - r["arrive"] for r in self.reviews),   # questions queued
+            "agent_wait_s": sum(r["start"] - r["arrive"] for r in self.reviews),
             "tokens": toks,
             "cost_units": units,                                   # tokens x price multiple
             "dollars_per_m_tokens": self.curve.base_price_per_m * units / toks,
@@ -84,10 +56,9 @@ def _blocks(messages: list[Message]) -> tuple[list[str], dict[str, list[Message]
 
 def simulate(messages: list[Message], speeds: dict[tuple[str, int], float], base_speed: float,
              policy: str = "fixed", curve: PriceCurve = LITHOS) -> Run:
-    """Replay with a speed for every block (agent, idx), recording everything for the page."""
     order, by_agent = _blocks(messages)
     run = Run(policy, base_speed, curve)
-    events: list[tuple[float, int, int, str, int]] = []           # (time, kind, tiebreak, agent, idx)
+    events: list[tuple[float, int, int, str, int]] = []
 
     def start_output(agent: str, idx: int, t: float) -> None:
         sp, msg = speeds[(agent, idx)], by_agent[agent][idx]
@@ -102,7 +73,7 @@ def simulate(messages: list[Message], speeds: dict[tuple[str, int], float], base
     human_free_at, reviewing = 0.0, None
     run.queue.append((0.0, 0))
     while events or queue or reviewing:
-        if reviewing is None and queue:                           # human takes the oldest question
+        if reviewing is None and queue:
             agent, idx, arrive = queue.pop(0)
             start = max(human_free_at, arrive)
             reviewing = (agent, idx, arrive, start)
@@ -122,11 +93,10 @@ def simulate(messages: list[Message], speeds: dict[tuple[str, int], float], base
 
 
 def _total_time(tok, fix, hum, sp, n_turns) -> float:
-    """Fast version of simulate() returning only the total time (sp[a][i]: speed of block i of agent a)."""
     arr = [(tok[a][0] / sp[a][0] + fix[a][0], a, 0) for a in range(len(tok))]
     heapq.heapify(arr)
     free = 0.0
-    while arr:                                     # oldest question first; ties by agent order, as in simulate()
+    while arr:
         t, a, i = heapq.heappop(arr)
         free = (t if t > free else free) + hum[a][i]
         if i + 1 < n_turns[a]:
@@ -136,7 +106,6 @@ def _total_time(tok, fix, hum, sp, n_turns) -> float:
 
 def search(messages: list[Message], base_speed: float, tiers: list[float],
            curve: PriceCurve = LITHOS) -> list[dict]:
-    """Every combination of tiers for every block: [{speeds (tier per block), time, cost_units}]."""
     order, by_agent = _blocks(messages)
     tok = [[m.tokens for m in by_agent[a]] for a in order]
     fix = [[m.fixed_s for m in by_agent[a]] for a in order]
@@ -157,13 +126,11 @@ def search(messages: list[Message], base_speed: float, tiers: list[float],
 
 
 def best(results: list[dict], ref_time: float, ref_cost: float, w: float) -> dict:
-    """The combination minimising cost/ref_cost + w * time/ref_time (ties: faster, then cheaper)."""
     return min(results, key=lambda r: (r["cost_units"] / ref_cost + w * r["time"] / ref_time, r["time"], r["cost_units"]))
 
 
 def compare(messages: list[Message], base_speed: float, player_speeds: dict[tuple[str, int], float],
             tiers: list[float], w: float = DEFAULT_W, curve: PriceCurve = LITHOS) -> dict:
-    """Your choices vs. the best speeds (hindsight search) vs. everything at 1x, on your own answer times."""
     order, by_agent = _blocks(messages)
     all_1x = {(a, i): base_speed for a in order for i in range(len(by_agent[a]))}
     ref = simulate(messages, all_1x, base_speed, "all_1x", curve).metrics()
@@ -190,9 +157,7 @@ def compare(messages: list[Message], base_speed: float, player_speeds: dict[tupl
     return out
 
 
-# ---------------------------------------------------------------- goal: same finish time, lowest cost
 def _constrained_chunk(args):
-    """Cheapest combination (with this prefix) finishing within each time limit."""
     tok, fix, hum, n, base_speed, tiers, prices, prefix, limits = args
     flat = [t for row in tok for t in row]
     best = {k: None for k in limits}
@@ -213,7 +178,6 @@ def _constrained_chunk(args):
 
 def cheapest_within(messages: list[Message], base_speed: float, tiers: list[float], curve,
                     limits: dict[str, float], workers: int | None = None) -> dict[str, dict]:
-    """For each named time limit: the cheapest speed for every block that finishes no later (exhaustive)."""
     order, by_agent = _blocks(messages)
     tok = [[m.tokens for m in by_agent[a]] for a in order]
     fix = [[m.fixed_s for m in by_agent[a]] for a in order]
@@ -236,11 +200,6 @@ def cheapest_within(messages: list[Message], base_speed: float, tiers: list[floa
 
 def compare_same_time(messages: list[Message], base_speed: float, player_speeds: dict[tuple[str, int], float],
                       tiers: list[float], curve, workers: int | None = None) -> dict:
-    """Your choices vs. the cheapest speeds that finish no later than everything at 1x (hindsight search).
-
-    Also, for every single speed s: the cheapest mix finishing no later than everything at s, and the
-    cheapest mix finishing no later than you did.
-    """
     order, by_agent = _blocks(messages)
     keys = [(a, i) for a in order for i in range(len(by_agent[a]))]
     uniform = {t: simulate(messages, {k: t * base_speed for k in keys}, base_speed, f"all_{t}", curve) for t in tiers}

@@ -35,7 +35,6 @@ class Population:
         return copy.deepcopy(self)
 
     def observe_window(self, *, event_id, metadata, window_started_s, prompt_sent_s):
-        # Use the previous prompt and response lengths, known when the window opened.
         positive(window_started_s, "window_started_s", allow_zero=True)
         positive(prompt_sent_s, "prompt_sent_s", allow_zero=True)
         positive(prompt_sent_s - window_started_s, "window duration")

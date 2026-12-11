@@ -34,7 +34,6 @@ class Metadata:
 
 @dataclass
 class LogRegression:
-
     weights: list[float]
     covariance: list[list[float]] = field(default_factory=lambda: [
         [0.5, 0.0, 0.0], [0.0, 0.15, 0.0], [0.0, 0.0, 0.15]])
@@ -97,7 +96,6 @@ class LogRegression:
         self.observations += 1
 
     def update_censored(self, features, lower_bound):
-        # A token-limit hit gives a lower bound, not a completed response length.
         positive(lower_bound, "censoring bound")
         mu, sigma = self.predict(features)
         z = (math.log(lower_bound) - mu) / sigma
@@ -111,7 +109,6 @@ class LogRegression:
 
 @dataclass(frozen=True)
 class ServiceModel:
-
     shared_step_s: float = 0.008
     per_request_step_s: float = 0.003
     context_step_s_per_1k: float = 0.0003

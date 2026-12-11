@@ -1,13 +1,3 @@
-"""Play a whole game through the server's WebSocket, like the page does (end-to-end test).
-
-Start a server on a fast clock, then run the bot:
-    python -m speed_game.server --port 8091 --time-scale 20 --log-dir /tmp/sg &
-    python -m speed_game.tests.play_bot ws://127.0.0.1:8091/ws [cities|app]
-
-The bot answers each of the 9 questions after a random 8-40 game seconds and picks a random
-speed tier, then prints the comparison and checks it is consistent.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -34,7 +24,7 @@ async def main(url: str, scenario: str = "cities", seed: int = 0) -> None:
                 tiers = ev["tiers"]                             # each game has its own speeds
             if ev["type"] == "current":
                 cur = ev["current"]
-                think = rng.uniform(8, 40)                      # game seconds
+                think = rng.uniform(8, 40)
                 wait = max(0.0, cur["start"] + think - ev["now"]) / scale
                 await asyncio.sleep(wait)
                 await ws.send(json.dumps({"type": "reply", "agent": cur["agent"], "idx": cur["idx"],

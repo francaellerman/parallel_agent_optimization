@@ -1,12 +1,3 @@
-"""Web server for the speed game: one game at a time, shared by every open page.
-
-    python -m speed_game.server [--port 8090] [--base-speed 6] [--time-scale 1]
-
-then open http://127.0.0.1:8090. The page talks over one WebSocket:
-  page -> server   {"type": "start", "scenario"?} | {"type": "reply", agent, idx, text, tier} | {"type": "reset"}
-  server -> page   snapshot, output_start, arrived, current, replied, agent_done, results, error
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -62,7 +53,7 @@ def create_app(base_speed: float | None, time_scale: float, log_dir: Path | None
                     if msg.get("type") == "start":
                         if msg.get("scenario") and msg["scenario"] != game.scenario["id"] and game.t0 is None:
                             game.set_scenario(str(msg["scenario"]))
-                            publish(game.snapshot())            # the page learns the new agents first
+                            publish(game.snapshot())
                         game.start()
                     elif msg.get("type") == "reply":
                         game.reply(msg["agent"], int(msg["idx"]), str(msg.get("text", "")), float(msg["tier"]))

@@ -1,12 +1,10 @@
-"""The games you can pick on the start screen: agents, price curve and pacing for each."""
-
 from __future__ import annotations
 
 from . import agents, app
 from .gpu_cost import menu
 from .pricing import LITHOS, h100_curve
 
-STANDARD_TIERS = [0.5, 1.0, 1.4, 1.8]     # times the base speed (LithosAI's 1x/1.4x/1.8x + a slow tier)
+STANDARD_TIERS = [0.5, 1.0, 1.4, 1.8]
 _H100 = h100_curve(base_batch=16)
 _H100_BASE = next(x for x in menu() if x["batch"] == 16)["tok_s"]
 
@@ -35,7 +33,6 @@ DEFAULT = "cities"
 
 
 def tier_info(sc: dict) -> list[dict]:
-    """The speed buttons: speed multiple, tok/s, price multiple, and two labels."""
     out, base, curve = [], sc["base_speed"], sc["curve"]
     for i, t in enumerate(sc["tiers"]):
         m = curve.multiple(t)
@@ -48,7 +45,6 @@ def tier_info(sc: dict) -> list[dict]:
 
 
 def public(sc: dict) -> dict:
-    """What the page needs to know about a scenario."""
     return {"id": sc["id"], "title": sc["title"], "blurb": sc["blurb"], "base_speed": sc["base_speed"], "w": sc["w"],
             "goal": sc["goal"], "absolute": sc["absolute"], "tiers": tier_info(sc),
             "price": sc["curve"].to_dict(), "final_yes": list(sc["final_yes"]), "final_no": list(sc["final_no"]),

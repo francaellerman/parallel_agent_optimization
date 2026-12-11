@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Vary one agent's speed; keep all other agents fixed (default: 1x).
-
-Each input JSON is a separate experiment with any number of sessions.
-Format: schema_version=1, time_unit="seconds", timezone-aware origin,
-sessions=[{session_id, start_offset, blocks:[{role, text, duration}, ...]}].
-Blocks alternate human/agent, starting with human; durations are seconds.
-Human windows stay fixed; whole agent phases (including tools) scale.
-The default sweep is 0.5x to 5x on a linear axis.
-"""
-
 import argparse
 import csv
 import json
@@ -60,7 +50,6 @@ def analyze(path, speeds, align_starts=False, other_speed=1.0):
         "sessions": totals, "per_agent_sweeps": individual,
         "other_speed": other_speed, "fixed_speed_baseline_seconds": fixed_baseline,
     }
-
 
 
 def draw(results, output):

@@ -1,26 +1,11 @@
 #!/usr/bin/env python3
-"""Draw a whole parallel-agent trace (processed.json) as one image, with idle stretches compressed.
-
-One row per agent session. Time runs left to right:
-  solid bar     agent working (from the human's prompt to the end of its turn)
-  gray bar      agent done, waiting for the human's next prompt
-Any stretch longer than --gap-min minutes in which no agent is working is cut
-down to a narrow break labelled with its real length, so a 12-hour trace with an
-overnight pause still shows every turn. Everything else is drawn to scale.
-
-Usage:
-  python plot_trace.py traces/parallel_001/processed.json
-  python plot_trace.py traces/parallel_004/processed.json --gap-min 5
-  (default output: figures/trace_timelines/<trace>.png and .svg)
-"""
-
 import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # categorical slots 1-4 (dataviz reference palette)
+COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 WAIT = "#d6d5cf"
 INK, INK2, GRID, SURFACE, BREAK = "#0b0b0b", "#52514e", "#e6e5e0", "#fcfcfb", "#efeee9"
 
@@ -55,8 +40,6 @@ def load(path):
 
 
 class Axis:
-    """Piecewise-linear time -> x map that squeezes long all-idle stretches."""
-
     def __init__(self, sessions, gap, gap_width):
         busy = sorted((a, b) for s in sessions for a, b, _ in s["work"])
         busy += [(t, t) for s in sessions for t, _ in s["prompts"]]
@@ -129,7 +112,7 @@ def main():
     chart_h = (0.62 * n + 0.6) / fig.get_figheight()
     ax = fig.add_axes([0.09, top - chart_h, 0.89, chart_h - 0.04])
 
-    rows = {i: n - 1 - i for i in range(n)}      # agent 1 on top
+    rows = {i: n - 1 - i for i in range(n)}
     for x0, x1, real in ax_map.breaks:
         ax.axvspan(x0 / 60, x1 / 60, color=BREAK, linewidth=0, zorder=0)
         for xx in (x0, x1):

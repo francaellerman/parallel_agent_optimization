@@ -1,25 +1,3 @@
-"""The city game's synthetic trace: three agents, each researching one city to live in.
-
-Each agent has TURNS_PER_AGENT turns (the app game, app.py, uses the same format
-with a different number of turns per agent). A turn is some pretend research followed by a
-short message to the human that ends in a question:
-
-  ("think", text)                          the agent reasoning, written at the chosen speed
-  ("tool", call, latency_s, result)        a fake tool call: the call is written at the chosen
-                                           speed, then the tool takes latency_s seconds no
-                                           matter how fast the model is, and returns `result`
-  message                                  what the human reads: 2-3 sentences + a question
-
-Tokens (characters / 4) count everything the agent writes: thoughts, tool calls and the
-message; tool results are not written by the agent. The last turn is a compact verdict
-the human only has to confirm. The script doesn't depend on the answers (no model is
-running); each turn's first thought quotes the human's previous answer.
-
-First turns are staggered in length (San Francisco's is short) so the first questions arrive
-about 25 s, 60 s and 70 s in at the base speed, not all at once.
-Tool results are deliberately qualitative: this is a game, not real research.
-"""
-
 from __future__ import annotations
 
 CHARS_PER_TOKEN = 4
@@ -34,7 +12,6 @@ def tool(call: str, latency_s: float, result: str) -> tuple:
 
 
 def write(what: str, tokens: int) -> tuple:
-    """A long output (a file, a draft) of `tokens` tokens; the page shows only `what` and progress."""
     return ("write", what, tokens)
 
 
@@ -164,11 +141,6 @@ def tokens(text: str) -> int:
 
 
 def build_turn(agent: dict, idx: int, last_reply: str | None) -> dict:
-    """The turn's pieces in order, each with its token count (0 for tool waits) and fixed seconds.
-
-    Pieces: {"kind": "think" | "call" | "result" | "message", "text", "tokens", "fixed_s"}.
-    A "result" piece is the tool's wait: 0 tokens, `fixed_s` seconds, then its text appears.
-    """
     turn = agent["turns"][idx]
     pieces = []
     for i, step in enumerate(turn["steps"]):

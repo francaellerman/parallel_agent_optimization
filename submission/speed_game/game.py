@@ -1,24 +1,3 @@
-"""The live game: three agents work in real time, the player answers them one at a time.
-
-The player picks a scenario on the start screen (scenarios.py): the city game or the app game.
-
-Same rules as sim.py, played out on the clock:
-  * all agents start their first turn at the base speed. A turn is pretend
-    research (thoughts and fake tool calls) and then a short message with a question;
-    thoughts, tool calls and the message are written at the turn's speed, tool waits
-    take their fixed time (agents.py);
-  * the message arrives in the player's queue when the turn is done;
-  * the player always answers the oldest waiting message. With each reply they pick
-    a speed tier for that agent's next message;
-  * the time a reply took is measured from when that message reached the front of
-    the queue with the player free (max(arrival, previous reply)) to when it's sent.
-When all agents are done, sim.py searches every combination of speeds for the game's
-blocks for the best one (with hindsight, on the player's own answer times), and the
-comparison is published. The search takes a few seconds, so it runs in a thread.
-
-`time_scale` > 1 runs the game clock faster than real time (for automated tests).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -29,20 +8,19 @@ from .agents import build_turn
 from .scenarios import DEFAULT, SCENARIOS, public
 from .sim import Message, compare, compare_same_time
 
-TIERS = SCENARIOS[DEFAULT]["tiers"]     # the city game's speed choices (each scenario has its own)
+TIERS = SCENARIOS[DEFAULT]["tiers"]
 
 
 class Game:
     def __init__(self, base_speed: float | None, publish: Callable[[dict], None], time_scale: float = 1.0,
                  scenario: str = DEFAULT):
-        """base_speed: tok/s of the 1x tier for every scenario; None uses each scenario's own."""
         self.base_override, self.publish, self.time_scale = base_speed, publish, time_scale
         self.scenario = SCENARIOS[scenario]
         self.reset()
 
     @property
     def base_speed(self) -> float:
-        if self.scenario["absolute"]:                # speeds are fixed GPU setups, not multiples
+        if self.scenario["absolute"]:
             return self.scenario["base_speed"]
         return self.base_override or self.scenario["base_speed"]
 
@@ -70,13 +48,13 @@ class Game:
         self.t0: float | None = None
         self.agents = {a["id"]: {"id": a["id"], "name": a["name"], "turns": len(a["turns"]), "status": "idle",
                                  "output": None, "last_reply": None} for a in self.specs}
-        self.queue: list[dict] = []          # {agent, idx, text, tokens, arrive}
+        self.queue: list[dict] = []
         self.current: dict | None = None     # the message the player is answering, plus "start"
         self.last_send = 0.0
         self.messages: list[Message] = []
-        self.replies: list[dict] = []        # {start, end} of each answer, for the page's idle counter
+        self.replies: list[dict] = []
         self.player_speeds: dict[tuple[str, int], float] = {}
-        self.chat: list[dict] = []           # what the page shows: {agent, role, text, idx, speed?}
+        self.chat: list[dict] = []
         self.results: dict | None = None
 
     # ------------------------------------------------------------------ clock
@@ -87,7 +65,6 @@ class Game:
         delay = max(0.0, (game_t - self.now()) / self.time_scale)
         self._timers.append(asyncio.get_running_loop().call_later(delay, fn))
 
-    # ------------------------------------------------------------------ state for the page
     def snapshot(self) -> dict:
         return {"type": "snapshot", "now": self.now(), "started": self.t0 is not None,
                 "time_scale": self.time_scale, "base_speed": self.base_speed, "tiers": self.tiers,
@@ -110,7 +87,7 @@ class Game:
         spec = next(a for a in self.specs if a["id"] == agent)
         turn = build_turn(spec, idx, self.agents[agent]["last_reply"])
         cursor = t
-        for p in turn["pieces"]:                 # when each piece is written / each tool wait ends
+        for p in turn["pieces"]:
             p["start"] = cursor
             cursor += p["tokens"] / speed + p["fixed_s"]
             p["end"] = cursor
@@ -174,7 +151,7 @@ class Game:
         fut = asyncio.get_running_loop().run_in_executor(None, job)
 
         def done(f: asyncio.Future) -> None:
-            if f.cancelled() or game_id != self.game_id:          # reset while searching
+            if f.cancelled() or game_id != self.game_id:
                 return
             res = f.result()
             res["agents"] = [{"id": a["id"], "name": a["name"]} for a in self.specs]

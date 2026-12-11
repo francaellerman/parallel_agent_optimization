@@ -1,16 +1,3 @@
-"""The long-output game's synthetic trace: three coding agents build a small habit-tracker app.
-
-Same turn format as agents.py, plus long `write` steps (a file or a draft): each turn writes
-about 3,000 tokens, so speed matters. At 144 tok/s a turn takes ~25 s, at 35 tok/s ~1.5 min.
-Chains are uneven:
-
-  backend   5 turns: data model, API, streak logic, tests, then merge
-  frontend  2 turns: the screens, then merge
-  qa_docs   2 turns: end-to-end tests and README, then publish
-
-The human only answers short design questions; the code itself is not shown.
-"""
-
 from __future__ import annotations
 
 from .agents import think, tool, write

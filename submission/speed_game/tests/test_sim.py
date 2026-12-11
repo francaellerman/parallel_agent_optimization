@@ -1,8 +1,3 @@
-"""Checks of the price curve, the simulator, the speed search, and that a live game replays exactly.
-
-    python -m speed_game.tests.test_sim      (from the repo root)
-"""
-
 import asyncio
 import itertools
 import random
@@ -30,7 +25,6 @@ def game(seed=0):
 def test_replay_by_hand():
     msgs = [Message("a", i, 100, 20.0) for i in range(2)] + [Message("b", i, 50, 20.0) for i in range(2)]
     run = simulate(msgs, {(x, i): 10.0 for x in "ab" for i in range(2)}, 10.0)
-    # b0 arrives at 5 s, a0 at 10 s. Human: b0 5-25, a0 25-45; b1 starts 25, arrives 30; a1 starts 45, arrives 55
     assert [(r["agent"], r["idx"], r["start"], r["end"]) for r in run.reviews] == \
         [("b", 0, 5, 25), ("a", 0, 25, 45), ("b", 1, 45, 65), ("a", 1, 65, 85)]
 
@@ -54,10 +48,10 @@ def test_fast_search_agrees_with_full_replay():
 def test_best_trades_time_for_cost():
     found = search(game(3), BASE, TIERS)
     cheapest = best(found, 100.0, 100.0, w=0.0)
-    assert set(cheapest["tiers"]) == {min(TIERS)}                       # w = 0: everything at the slowest tier
+    assert set(cheapest["tiers"]) == {min(TIERS)}
     fastest = best(found, 100.0, 100.0, w=1e9)
     assert fastest["time"] == min(r["time"] for r in found)             # huge w: the shortest possible game,
-    assert fastest["cost_units"] == min(r["cost_units"] for r in found if r["time"] == fastest["time"])  # cheapest such
+    assert fastest["cost_units"] == min(r["cost_units"] for r in found if r["time"] == fastest["time"])
     times = [best(found, 100.0, 100.0, w)["time"] for w in (0.0, 0.2, 1.0, 1e9)]
     assert times == sorted(times, reverse=True)                         # more weight on time: never slower
 
@@ -71,7 +65,6 @@ def test_compare_reports_player_optimal_and_1x():
 
 
 def test_cheapest_within_matches_brute_force():
-    """The parallel same-finish search agrees with replaying every combination one by one."""
     curve = h100_curve()
     tiers = [sp for sp, _ in curve.points]
     rng = random.Random(7)
@@ -102,7 +95,6 @@ def test_same_time_never_slower_or_dearer_than_all_1x():
 
 
 def _play_live(scenario: str):
-    """Play a whole game on a 200x clock with a bot, then check sim.py reproduces its timeline."""
     async def play():
         events: list[dict] = []
         g = Game(None, events.append, time_scale=200.0, scenario=scenario)
@@ -113,7 +105,7 @@ def _play_live(scenario: str):
             cur = g.current
             if cur is None:
                 continue
-            think = rng.uniform(5, 40)                   # game seconds spent on this answer
+            think = rng.uniform(5, 40)
             await asyncio.sleep(max(0.0, cur["start"] + think - g.now()) / g.time_scale)
             g.reply(cur["agent"], cur["idx"], f"answer {cur['idx']}", rng.choice(g.tiers))
         return g, events
@@ -124,7 +116,7 @@ def _play_live(scenario: str):
     assert len(played) == 9 and [(r["agent"], r["idx"]) for r in replay] == played    # same answer order
     assert g.results["scenario"] == scenario and g.results["price"]["name"] == g.scenario["curve"].name
     for r, t in zip(replay, [e["now"] for e in events if e["type"] == "replied"]):
-        assert abs(r["end"] - t) < 0.5, (r, t)                               # same times, to timer jitter
+        assert abs(r["end"] - t) < 0.5, (r, t)
     assert abs(g.results["metrics"]["player"]["total_s"] - g.results["played_total_s"]) < 0.5
     return played
 
