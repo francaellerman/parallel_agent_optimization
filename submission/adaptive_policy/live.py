@@ -1,6 +1,5 @@
 import asyncio
 import json
-import os
 from dataclasses import asdict, replace
 from pathlib import Path
 import time
@@ -16,18 +15,18 @@ from .routing import AgentState, Observation, Request, RoutingPolicy, ServiceSta
 from .workload import Workload
 
 ROOT = Path(__file__).resolve().parent
+MODEL = 'LiquidAI/LFM3-1.7B'
 
 
 class Client:
-    def __init__(self, base, model, api_key=None):
-        self.base, self.model = base.rstrip('/'), model
-        key = api_key or os.environ.get('VLLM_API_KEY') or 'local'
-        self.http = httpx.AsyncClient(headers={'Authorization': 'Bearer ' + key}, timeout=30)
-        self.api = AsyncOpenAI(base_url=self.base + '/v1', api_key=key,
+    def __init__(self, base):
+        self.base = base.rstrip('/')
+        self.http = httpx.AsyncClient(timeout=30)
+        self.api = AsyncOpenAI(base_url=self.base + '/v1', api_key='local',
                                http_client=self.http, max_retries=0, timeout=600)
 
     async def tokens(self, **body):
-        response = await self.http.post(self.base + '/tokenize', json={'model': self.model, **body})
+        response = await self.http.post(self.base + '/tokenize', json={'model': MODEL, **body})
         response.raise_for_status()
         return response.json()['count']
 
@@ -48,7 +47,7 @@ class Client:
         first = last = None
         try:
             stream = await self.api.chat.completions.create(
-                model=self.model, messages=messages, max_tokens=limit, temperature=0, stream=True,
+                model=MODEL, messages=messages, max_tokens=limit, temperature=0, stream=True,
                 extra_body={'chat_template_kwargs': {'enable_thinking': False},
                             'stream_options': {'include_usage': True, 'continuous_usage_stats': True}})
             async with stream:
@@ -72,44 +71,43 @@ class Client:
 
 
 class Runner:
-    def __init__(self, client, agents=('a', 'b', 'c', 'd'), *, capacity=4,
-                 population=ROOT / 'population.json', calibration=ROOT / 'calibration.json',
-                 system='You are a helpful assistant.', log=None):
-        config = json.loads(Path(calibration).read_text())
-        self.profile = Population.load(population)
+    def __init__(self, base, capacity=4, max_tokens=512):
+        config = json.loads((ROOT / 'calibration.json').read_text())
+        self.profile = Population.load(ROOT / 'population.json')
         self.policy = RoutingPolicy(self.profile, ServiceModel(**config['service']), Prices(0, 0, 0),
                                     workload=Workload(**config['continuation']))
-        self.client, self.capacity = client, capacity
+        self.client, self.capacity, self.max_tokens = Client(base), capacity, max_tokens
         self.start = time.monotonic()
         self.session_id = uuid.uuid4().hex
-        self.agents = {key: AgentState(key, 'waiting_human', 0.) for key in agents}
-        self.history = {key: [{'role': 'system', 'content': system}] for key in agents}
+        self.agents = {key: AgentState(key, 'waiting_human', 0.) for key in 'abcd'}
+        self.history = {key: [{'role': 'system', 'content': 'You are a helpful assistant.'}] for key in self.agents}
         self.requests, self.messages, self.last_response = {}, {}, {}
         self.events, self.observations = asyncio.Queue(), []
         self.tasks = []
         self.revision = 0
         self.next_decision = 0.
         self.load, self.observed_at = {}, 0.
-        self.log = Path(log).open('a') if log else None
+        self.directory = Path('policy_runs') / self.session_id
+        self.directory.mkdir(parents=True)
+        self.log = (self.directory / 'events.jsonl').open('w')
         self.closed = False
 
     def now(self):
         return time.monotonic() - self.start
 
     def record(self, kind, **data):
-        if self.log:
-            self.log.write(json.dumps({'session_id': self.session_id, 'time_s': self.now(),
-                                      'event': kind, **data}) + '\n')
-            self.log.flush()
+        self.log.write(json.dumps({'session_id': self.session_id, 'time_s': self.now(),
+                                   'event': kind, **data}) + '\n')
+        self.log.flush()
 
-    async def prompt(self, agent, text, max_tokens=512, sent_at=None):
+    async def prompt(self, agent, text, sent_at=None):
         state = self.agents[agent]
         sent_at = self.now() if sent_at is None else sent_at
         messages = self.history[agent] + [{'role': 'user', 'content': text}]
         count = await self.client.tokens(messages=messages, add_generation_prompt=True,
                                    chat_template_kwargs={'enable_thinking': False})
         prompt_count = await self.client.tokens(prompt=text, add_special_tokens=False)
-        meta = Metadata(prompt_count, count, turn=state.completed_turns, max_output_tokens=max_tokens)
+        meta = Metadata(prompt_count, count, turn=state.completed_turns, max_output_tokens=self.max_tokens)
         key = f'{agent}:{state.completed_turns}'
         previous = self.last_response.get(agent)
         if previous is not None:
@@ -117,7 +115,7 @@ class Runner:
                 self.observations.append(Observation(key + ':window', 'human_window_completed', agent,
                     sent_at, previous, started_at=state.phase_started_at))
             self.observations.append(Observation(key + ':continue', 'task_continued', agent, sent_at))
-        self.requests[key] = Request(key, agent, meta.turn, 'ready', prompt_count, count, max_tokens, sent_at)
+        self.requests[key] = Request(key, agent, meta.turn, 'ready', prompt_count, count, self.max_tokens, sent_at)
         self.messages[key] = messages
         self.agents[agent] = replace(state, phase='ready', phase_started_at=sent_at, current_request_id=key)
         self.revision += 1
@@ -206,16 +204,14 @@ class Runner:
             self.observations.clear()
         return updates
 
-    async def close(self, profile_path=None):
+    async def close(self):
         if self.closed:
             return
         try:
             await asyncio.gather(*self.tasks)
             await self.tick(dispatch=False)
-            if profile_path:
-                self.profile.save(profile_path)
+            self.profile.save(self.directory / 'profile.json')
         finally:
             self.closed = True
             await self.client.api.close()
-            if self.log:
-                self.log.close()
+            self.log.close()

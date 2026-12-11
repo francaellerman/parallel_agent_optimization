@@ -5,31 +5,19 @@ import threading
 
 import httpx
 
-from adaptive_policy.live import Client, ROOT, Runner
+from adaptive_policy.live import Runner
 
 
 # Edit these before running the file.
-BASE_URL = 'http://127.0.0.1:8000'
-MODEL = None  # Detect the served model when None.
-AGENTS = ['a', 'b', 'c', 'd']
+BASE_URL = 'http://127.0.0.1:8001'
 CAPACITY = 4  # Match the server's max_num_seqs.
 MAX_TOKENS = 512
-SYSTEM = 'You are a helpful assistant.'
-POPULATION = ROOT / 'population.json'
-CALIBRATION = ROOT / 'calibration.json'
 INITIAL_PROMPTS = {}  # For example: {'a': 'Explain...', 'b': 'Compare...'}
 INTERACTIVE = True  # False runs INITIAL_PROMPTS and exits.
-LOG = None
-SAVE_PROFILE = None
 
 
 async def main():
-    client = Client(BASE_URL, MODEL)
-    if MODEL is None:
-        models = (await client.api.models.list()).data
-        client.model = models[0].id
-    runner = Runner(client, AGENTS, capacity=CAPACITY,
-                    population=POPULATION, calibration=CALIBRATION, system=SYSTEM, log=LOG)
+    runner = Runner(BASE_URL, CAPACITY, MAX_TOKENS)
     inputs = queue.Queue()
 
     def read_input():
@@ -51,7 +39,7 @@ async def main():
 
     try:
         for agent, prompt in INITIAL_PROMPTS.items():
-            await runner.prompt(agent, prompt, MAX_TOKENS)
+            await runner.prompt(agent, prompt)
         if INTERACTIVE:
             print('Enter: a your prompt\n/done a marks a task finished. /quit drains submitted work and exits.', flush=True)
             threading.Thread(target=read_input, daemon=True).start()
@@ -73,14 +61,14 @@ async def main():
                         elif command == '/done':
                             runner.finish(text.strip())
                         else:
-                            await runner.prompt(command, text, MAX_TOKENS, sent_at)
+                            await runner.prompt(command, text, sent_at)
                     except (KeyError, ValueError, OSError, httpx.HTTPError) as exc:
                         print(f'Could not accept prompt: {exc}', flush=True)
             await asyncio.sleep(.02)
     except (KeyboardInterrupt, asyncio.CancelledError):
         print('\nWaiting for submitted requests to finish.', flush=True)
     finally:
-        await runner.close(SAVE_PROFILE)
+        await runner.close()
     if not INTERACTIVE and failed:
         raise SystemExit(1)
 
