@@ -85,23 +85,6 @@ class LogRegression:
         log_total = mu + sigma * sigma / 2 + self._log_survival(z - sigma) - self._log_survival(z)
         return max(0.0, elapsed * math.expm1(min(50, log_total - math.log(elapsed))))
 
-    def sample(self, features, rng, elapsed=0.0):
-        mu, sigma = self.predict(features)
-        if elapsed <= 0:
-            z = rng.gauss(0, 1)
-        else:
-            bound = (math.log(elapsed) - mu) / sigma
-            if bound <= 0:
-                z = rng.gauss(0, 1)
-                while z < bound:
-                    z = rng.gauss(0, 1)
-            else:
-                rate = (bound + math.sqrt(bound * bound + 4)) / 2
-                while True:
-                    z = bound + rng.expovariate(rate)
-                    if rng.random() <= math.exp(-0.5 * (z - rate) ** 2):
-                        break
-        return max(elapsed, math.exp(min(50, mu + sigma * z)))
 
     def update(self, features, value):
         positive(value, "observation")
@@ -126,66 +109,6 @@ class LogRegression:
                             for j in range(3)] for i in range(3)]
 
 
-@dataclass
-class Beliefs:
-    review: LogRegression = field(default_factory=lambda: LogRegression([math.log(20), 0.45, 0.1]))
-    output: LogRegression = field(default_factory=lambda: LogRegression([math.log(256), 0.2, 0.0]))
-    tool: LogRegression = field(default_factory=lambda: LogRegression([math.log(2), 0.0, 0.0]))
-    review_outcomes: list[float] = field(default_factory=lambda: [2.0, 2.0])  # done, continue
-    call_outcomes: list[float] = field(default_factory=lambda: [3.0, 1.0, 0.5])  # review, tool, done
-    censored_outputs: int = 0
-
-    def __post_init__(self):
-        if len(self.review_outcomes) != 2 or len(self.call_outcomes) != 3:
-            raise ValueError("invalid outcome counts")
-        for value in self.review_outcomes:
-            positive(value, "outcome prior")
-        for value in self.call_outcomes:
-            positive(value, "call outcome prior", allow_zero=True)
-        positive(sum(self.call_outcomes), "total call outcomes")
-        if type(self.censored_outputs) is not int or self.censored_outputs < 0:
-            raise ValueError("invalid censored output count")
-
-    def observe_review(self, metadata, *, active_seconds=None, completed_task=None):
-        if completed_task is not None and type(completed_task) is not bool:
-            raise ValueError("completed_task must be bool or None")
-        if active_seconds is not None:
-            self.review.update(metadata.review_features(), active_seconds)
-        if completed_task is not None:
-            self.review_outcomes[0 if completed_task else 1] += 1
-
-    def observe_response(self, metadata, *, output_tokens, finish_reason, next_phase):
-        if next_phase not in ("review", "tool", "done"):
-            raise ValueError("next_phase must be review, tool, or done")
-        if type(output_tokens) is not int or output_tokens < 0 or output_tokens > metadata.max_output_tokens:
-            raise ValueError("invalid output_tokens")
-        if finish_reason == "length":
-            if output_tokens == 0:
-                raise ValueError("a censored output must have observed tokens")
-            self.output.update_censored(metadata.output_features(), output_tokens)
-            self.censored_outputs += 1
-            return
-        if finish_reason not in ("stop", "tool_calls"):
-            raise ValueError("only successful or length-limited responses can be observed")
-        self.output.update(metadata.output_features(), max(1, output_tokens))
-        self.call_outcomes[("review", "tool", "done").index(next_phase)] += 1
-
-    def observe_tool(self, seconds):
-        self.tool.update((1.0, 0.0, 0.0), seconds)
-
-    def to_dict(self):
-        return {"schema_version": 1, **asdict(self)}
-
-    @classmethod
-    def from_dict(cls, data):
-        data = dict(data)
-        if data.pop("schema_version") != 1:
-            raise ValueError("unsupported profile schema")
-        for name in ("review", "output", "tool"):
-            data[name] = LogRegression(**data[name])
-        return cls(**data)
-
-
 @dataclass(frozen=True)
 class ServiceModel:
 
@@ -206,22 +129,3 @@ class ServiceModel:
     def step_seconds(self, contexts):
         return (self.shared_step_s + self.per_request_step_s * len(contexts)
                 + self.context_step_s_per_1k * sum(contexts) / 1024)
-
-    def rates(self, jobs):
-        # jobs: (remaining_prefill, remaining_output, context); returns token/s.
-        if not jobs:
-            return []
-        decoding = sum(prefill <= 1e-8 for prefill, _, _ in jobs)
-        budget = self.max_num_batched_tokens - decoding
-        allocation = [0.0] * len(jobs)
-        pending = [i for i, (prefill, _, _) in enumerate(jobs) if prefill > 1e-8]
-        while pending and budget > 1e-8:
-            share = budget / len(pending)
-            for i in pending:
-                take = min(share, jobs[i][0] - allocation[i])
-                allocation[i] += take
-                budget -= take
-            pending = [i for i in pending if jobs[i][0] - allocation[i] > 1e-8]
-        step = self.step_seconds([context for _, _, context in jobs]) + sum(allocation) / self.prefill_tokens_per_s
-        return [(allocation[i] / step, 0.0) if prefill > 1e-8 else (0.0, 1 / step)
-                for i, (prefill, _, _) in enumerate(jobs)]

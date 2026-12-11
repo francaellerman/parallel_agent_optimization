@@ -5,7 +5,7 @@ import json
 import math
 
 from .models import Metadata, ServiceModel, positive
-from .shared_engine import Prices
+from .prices import Prices
 
 
 @dataclass(frozen=True)

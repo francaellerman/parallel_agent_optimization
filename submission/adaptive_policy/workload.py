@@ -33,10 +33,6 @@ class Workload:
             raise ValueError("calibration needs completed multi-turn workflows")
         return cls(completed, continued, statistics.fmean(growth))
 
-    def sample_calls(self, rng):
-        probability = rng.betavariate(self.completed + 1, self.continued + 1)
-        probability = min(1 - 1e-12, max(1e-12, probability))
-        return int(math.log1p(-rng.random()) / math.log1p(-probability))
 
     def observe(self, finished):
         self.completed += bool(finished)
