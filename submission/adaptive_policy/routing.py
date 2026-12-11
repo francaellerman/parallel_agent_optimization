@@ -211,10 +211,10 @@ class RoutingPolicy:
 
             start = 0.
             if s.state == 'stopped':
-                start = self.prices.startup_s
+                start = self.prices.startup_seconds
             elif s.state == 'starting':
                 leased_at = state.now if s.lease_started_at is None else s.lease_started_at
-                start = max(0., leased_at + self.prices.startup_s - state.now)
+                start = max(0., leased_at + self.prices.startup_seconds - state.now)
 
             slots = [start] * cap
             for r in rows:
@@ -270,7 +270,7 @@ class RoutingPolicy:
         return max(horizon.values(), default=0.), horizon
 
     def allowance(self, state):
-        if self.prices.input_per_million == self.prices.output_per_million == 0:
+        if self.prices.input_cost_per_million_tokens == self.prices.output_cost_per_million_tokens == 0:
             return 0.
         if self.workload is None:
             return None
@@ -283,7 +283,7 @@ class RoutingPolicy:
             r = requests.get(a.agent_id)
             context = r.input_tokens if r else a.last_prompt_tokens + a.last_response_tokens
             output = r.max_output_tokens if r else 512
-            values.append(self.prices.tokens(context + self.workload.input_growth * (calls + 1), output) * (calls + 1))
+            values.append(self.prices.token_cost(context + self.workload.input_growth * (calls + 1), output) * (calls + 1))
         return sum(values)
 
     def cost(self, state, routes, caps):
@@ -292,7 +292,7 @@ class RoutingPolicy:
         for r in state.requests:
             backend = r.backend_id if r.status != 'ready' else routes.get(r.request_id)
             if backend == 'shared':
-                tokens += self.prices.tokens(0 if r.status != 'ready' else r.input_tokens,
+                tokens += self.prices.token_cost(0 if r.status != 'ready' else r.input_tokens,
                                             r.max_output_tokens - (r.generated_tokens or 0))
 
         worst = self.times(state, routes, caps, maximum=True)
@@ -302,10 +302,10 @@ class RoutingPolicy:
         rental = 0.
         if horizon:
             if reserved.state == 'stopped':
-                rental = self.prices.lease(horizon + self.watchdog_s)
+                rental = self.prices.rental_cost(horizon + self.watchdog_s)
             else:
                 covered = max(state.now, reserved.paid_until or state.now)
-                rental = max(0., state.now + horizon + self.watchdog_s - covered) * self.prices.reserved_per_s
+                rental = max(0., state.now + horizon + self.watchdog_s - covered) * self.prices.reserved_cost_per_second
         return state.spent + state.committed + tokens + rental
 
     def decide(self, state, new_observations=()):
