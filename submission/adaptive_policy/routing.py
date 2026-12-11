@@ -270,8 +270,9 @@ class RoutingPolicy:
         return max(0., min(r.max_output_tokens - done, predicted * scale))
 
     def order(self, state):
+        ready = [r for r in state.requests if not r.outstanding]
         if self.mode != 'adaptive':
-            return sorted((r for r in state.requests if not r.outstanding), key=lambda r: (r.ready_at, r.request_id))
+            return sorted(ready, key=lambda r: (r.ready_at, r.request_id))
 
         def key(r):
             age = state.now - r.ready_at
@@ -279,7 +280,7 @@ class RoutingPolicy:
             if age >= self.max_wait_s:
                 return (0, r.ready_at, r.request_id)
             return (1, -window, -self.remaining(r), r.request_id)
-        return sorted((r for r in state.requests if not r.outstanding), key=key)
+        return sorted(ready, key=key)
 
     def times(self, state, routes, caps, scale=1., maximum=False):
         finishes = {}
@@ -364,10 +365,11 @@ class RoutingPolicy:
             return None
         calls = (self.workload.continued + 1) / max(1, self.workload.completed)
         values = []
+        requests = {r.agent_id: r for r in state.requests}
         for a in state.agents:
             if a.phase == 'finished':
                 continue
-            r = next((r for r in state.requests if r.agent_id == a.agent_id), None)
+            r = requests.get(a.agent_id)
             context = r.input_tokens if r else a.last_prompt_tokens + a.last_response_tokens
             output = r.max_output_tokens if r else 512
             values.append(self.prices.tokens(context + self.workload.input_growth * (calls + 1), output) * (calls + 1))
@@ -382,8 +384,8 @@ class RoutingPolicy:
                 tokens += self.prices.tokens(0 if r.outstanding else r.input_tokens,
                                             r.max_output_tokens - (r.generated_tokens or 0))
         worst = self.times(state, routes, caps, maximum=True)
-        horizon = max((t for key, t in worst.items() if
-                       (routes.get(key) or next(r.backend_id for r in state.requests if r.request_id == key)) == 'reserved'), default=0.)
+        backends = {r.request_id: routes.get(r.request_id) or r.backend_id for r in state.requests}
+        horizon = max((t for key, t in worst.items() if backends[key] == 'reserved'), default=0.)
         rental = 0.
         if horizon:
             if reserved.state == 'stopped':

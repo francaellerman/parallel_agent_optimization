@@ -1,15 +1,17 @@
 import argparse
+import asyncio
 import json
 from pathlib import Path
 import queue
 import sys
 import threading
-import time
+
+import httpx
 
 from adaptive_policy.live import Client, ROOT, Runner
 
 
-def main():
+async def main():
     ap = argparse.ArgumentParser(description='Run parallel chats through the policy on a vLLM server.')
     ap.add_argument('--h', action='help', help=argparse.SUPPRESS)
     ap.add_argument('--base-url', default='http://127.0.0.1:8000', help='server URL without /v1')
@@ -32,11 +34,10 @@ def main():
         ap.error('Context limit must leave room for a prompt and a positive output limit')
     client = Client(args.base_url, args.model)
     if not args.model:
-        with client.request('/v1/models') as response:
-            models = json.load(response)['data']
+        models = (await client.api.models.list()).data
         if len(models) != 1:
             ap.error('Specify --model when the server lists more than one model')
-        client.model = models[0]['id']
+        client.model = models[0].id
     prompts = json.loads(args.prompts.read_text()) if args.prompts else {}
     if not isinstance(prompts, dict) or not set(prompts) <= set(args.agents):
         ap.error('Initial prompts must map configured agent IDs to text')
@@ -67,13 +68,13 @@ def main():
 
     try:
         for agent, prompt in prompts.items():
-            runner.prompt(agent, prompt, args.max_tokens)
+            await runner.prompt(agent, prompt, args.max_tokens)
         if not args.once:
             print('Enter: a your prompt\n/done a marks a task finished. /quit drains submitted work and exits.', flush=True)
             threading.Thread(target=read_input, daemon=True).start()
         quitting = args.once
         while True:
-            show(runner.tick())
+            show(await runner.tick())
             if quitting and not runner.requests:
                 break
             if not quitting:
@@ -89,17 +90,17 @@ def main():
                         elif command == '/done':
                             runner.finish(text.strip())
                         else:
-                            runner.prompt(command, text, args.max_tokens, sent_at)
-                    except (KeyError, ValueError, OSError) as exc:
+                            await runner.prompt(command, text, args.max_tokens, sent_at)
+                    except (KeyError, ValueError, OSError, httpx.HTTPError) as exc:
                         print(f'Could not accept prompt: {exc}', flush=True)
-            time.sleep(.02)
-    except KeyboardInterrupt:
+            await asyncio.sleep(.02)
+    except (KeyboardInterrupt, asyncio.CancelledError):
         print('\nWaiting for submitted requests to finish.', flush=True)
     finally:
-        runner.close(args.save_profile)
+        await runner.close(args.save_profile)
     if args.once and failed:
         raise SystemExit(1)
 
 
 if __name__ == '__main__':
-    main()
+    asyncio.run(main())

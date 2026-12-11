@@ -1,14 +1,14 @@
+import asyncio
 import json
 import math
 import os
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
-import queue
 import time
-import urllib.error
-import urllib.request
 import uuid
+
+import httpx
+from openai import AsyncOpenAI
 
 from .models import Metadata, ServiceModel
 from .population import Population
@@ -22,29 +22,21 @@ ROOT = Path(__file__).resolve().parent
 class Client:
     def __init__(self, base, model, api_key=None):
         self.base, self.model = base.rstrip('/'), model
-        self.api_key = api_key or os.environ.get('VLLM_API_KEY')
+        key = api_key or os.environ.get('VLLM_API_KEY') or 'local'
+        self.http = httpx.AsyncClient(headers={'Authorization': 'Bearer ' + key}, timeout=30)
+        self.api = AsyncOpenAI(base_url=self.base + '/v1', api_key=key,
+                               http_client=self.http, max_retries=0, timeout=600)
 
-    def request(self, path, body=None, timeout=30):
-        headers = {'Content-Type': 'application/json'}
-        if self.api_key:
-            headers['Authorization'] = 'Bearer ' + self.api_key
-        data = json.dumps(body).encode() if body is not None else None
-        try:
-            return urllib.request.urlopen(urllib.request.Request(self.base + path, data, headers), timeout=timeout)
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-            exc.close()
-            raise OSError(f'{path}: HTTP {status}') from None
+    async def tokens(self, **body):
+        response = await self.http.post(self.base + '/tokenize', json={'model': self.model, **body})
+        response.raise_for_status()
+        return response.json()['count']
 
-    def tokens(self, **body):
-        with self.request('/tokenize', {'model': self.model, **body}) as response:
-            return json.load(response)['count']
-
-    def load(self):
-        with self.request('/metrics', timeout=2) as response:
-            lines = response.read().decode().splitlines()
+    async def load(self):
+        response = await self.http.get(self.base + '/metrics', timeout=2)
+        response.raise_for_status()
         values = {}
-        for line in lines:
+        for line in response.text.splitlines():
             if not line.startswith('vllm:'):
                 continue
             name = line.split('{', 1)[0].split()[0].removeprefix('vllm:')
@@ -54,49 +46,37 @@ class Client:
                     values[name] = values.get(name, 0.) + value
         return values
 
-    def stream(self, request_id, messages, limit, events, now):
-        body = {'model': self.model, 'messages': messages, 'max_tokens': limit,
-                'temperature': 0, 'stream': True,
-                'chat_template_kwargs': {'enable_thinking': False},
-                'stream_options': {'include_usage': True, 'continuous_usage_stats': True}}
+    async def stream(self, request_id, messages, limit, events, now):
         text, usage, finish = [], None, None
         first = last = None
-        done = False
         try:
-            with self.request('/v1/chat/completions', body, timeout=600) as response:
-                for raw in response:
-                    line = raw.decode().strip()
-                    if not line.startswith('data:'):
-                        continue
-                    payload = line[5:].strip()
-                    if payload == '[DONE]':
-                        done = True
-                        break
-                    chunk = json.loads(payload)
-                    if chunk.get('error'):
-                        raise RuntimeError(str(chunk['error']))
-                    usage = chunk.get('usage') or usage
-                    for choice in chunk.get('choices', []):
-                        delta = choice.get('delta', {})
-                        content = delta.get('content') or ''
-                        if content or delta.get('reasoning') or delta.get('reasoning_content'):
+            stream = await self.api.chat.completions.create(
+                model=self.model, messages=messages, max_tokens=limit, temperature=0, stream=True,
+                extra_body={'chat_template_kwargs': {'enable_thinking': False},
+                            'stream_options': {'include_usage': True, 'continuous_usage_stats': True}})
+            async with stream:
+                async for chunk in stream:
+                    usage = chunk.usage or usage
+                    for choice in chunk.choices:
+                        delta = choice.delta
+                        content = delta.content or ''
+                        if content or getattr(delta, 'reasoning', None) or getattr(delta, 'reasoning_content', None):
                             last = now()
                             first = last if first is None else first
                         text.append(content)
-                        finish = choice.get('finish_reason') or finish
-                    tokens = usage.get('completion_tokens') if usage else None
-                    events.put(('progress', request_id, {'first': first, 'last': last,
-                                'tokens': tokens, 'observed': now()}))
-            tokens = usage.get('completion_tokens') if usage else None
-            if not done or finish not in ('stop', 'length') or type(tokens) is not int or not 0 < tokens <= limit:
+                        finish = choice.finish_reason or finish
+                    events.put_nowait(('progress', request_id, {'first': first, 'last': last,
+                        'tokens': usage.completion_tokens if usage else None, 'observed': now()}))
+            tokens = usage.completion_tokens if usage else None
+            if finish not in ('stop', 'length') or type(tokens) is not int or not 0 < tokens <= limit:
                 raise ValueError('Response ended without valid usage and finish information')
             content = ''.join(text)
             if not content:
                 raise ValueError('Response has no text')
-            events.put(('completed', request_id, {'text': content, 'usage': usage,
-                        'finish': finish, 'ended': now()}))
+            events.put_nowait(('completed', request_id, {'text': content, 'usage': usage.model_dump(),
+                              'finish': finish, 'ended': now()}))
         except Exception as exc:
-            events.put(('error', request_id, {'error': str(exc), 'ended': now()}))
+            events.put_nowait(('error', request_id, {'error': str(exc), 'ended': now()}))
 
 
 class Runner:
@@ -115,9 +95,8 @@ class Runner:
         self.agents = {key: AgentState(key, 'waiting_human', 0.) for key in agents}
         self.history = {key: [{'role': 'system', 'content': system}] for key in agents}
         self.requests, self.messages, self.last_response = {}, {}, {}
-        self.events, self.observations = queue.Queue(), []
-        self.pool = ThreadPoolExecutor(max_workers=capacity)
-        self.futures = []
+        self.events, self.observations = asyncio.Queue(), []
+        self.tasks = []
         self.revision = 0
         self.next_decision = 0.
         self.load, self.observed_at = {}, 0.
@@ -133,7 +112,7 @@ class Runner:
                                       'event': kind, **data}) + '\n')
             self.log.flush()
 
-    def prompt(self, agent, text, max_tokens=512, sent_at=None):
+    async def prompt(self, agent, text, max_tokens=512, sent_at=None):
         if self.closed:
             raise ValueError('Runner is closed')
         if agent not in self.agents or not text.strip():
@@ -145,9 +124,9 @@ class Runner:
         if not state.phase_started_at <= sent_at <= self.now():
             raise ValueError('Prompt timestamp must follow the last response')
         messages = self.history[agent] + [{'role': 'user', 'content': text}]
-        count = self.client.tokens(messages=messages, add_generation_prompt=True,
+        count = await self.client.tokens(messages=messages, add_generation_prompt=True,
                                    chat_template_kwargs={'enable_thinking': False})
-        prompt_count = self.client.tokens(prompt=text, add_special_tokens=False)
+        prompt_count = await self.client.tokens(prompt=text, add_special_tokens=False)
         meta = Metadata(prompt_count, count, turn=state.completed_turns, max_output_tokens=max_tokens)
         if count + max_tokens > self.context_limit:
             raise ValueError('Conversation exceeds the context limit; increase it or start a new session')
@@ -195,14 +174,14 @@ class Runner:
         return SessionSnapshot(self.session_id, now, self.revision, tuple(self.requests.values()),
             tuple(self.agents.values()), (shared, reserved), {'shared': self.capacity, 'reserved': self.capacity}, 0.)
 
-    def tick(self, dispatch=True):
+    async def tick(self, dispatch=True):
         if self.closed:
             raise ValueError('Runner is closed')
         updates = []
         while True:
             try:
                 kind, key, data = self.events.get_nowait()
-            except queue.Empty:
+            except asyncio.QueueEmpty:
                 break
             r = self.requests[key]
             if kind == 'progress':
@@ -231,9 +210,9 @@ class Runner:
             self.record(kind, request_id=key, agent=agent, **data)
         if dispatch and self.now() >= self.next_decision:
             try:
-                self.load = self.client.load()
+                self.load = await self.client.load()
                 self.observed_at = self.now()
-            except (OSError, ValueError) as exc:
+            except (httpx.HTTPError, ValueError) as exc:
                 self.load = {}
                 self.record('metrics_error', error=str(exc))
             state = self.snapshot()
@@ -245,9 +224,8 @@ class Runner:
                 r = self.requests[row.request_id]
                 self.requests[row.request_id] = replace(r, status='submitted', backend_id='shared', submitted_at=self.now())
                 self.agents[r.agent_id] = replace(self.agents[r.agent_id], phase='request_outstanding')
-                future = self.pool.submit(self.client.stream, r.request_id, self.messages[r.request_id],
-                                          r.max_output_tokens, self.events, self.now)
-                self.futures.append(future)
+                self.tasks.append(asyncio.create_task(self.client.stream(
+                    r.request_id, self.messages[r.request_id], r.max_output_tokens, self.events, self.now)))
             self.revision += 1
             self.next_decision = self.now() + self.policy.watchdog_s
         else:
@@ -255,17 +233,16 @@ class Runner:
             self.observations.clear()
         return updates
 
-    def close(self, profile_path=None):
+    async def close(self, profile_path=None):
         if self.closed:
             return
-        self.pool.shutdown(wait=True)
         try:
-            self.tick(dispatch=False)
-            for future in self.futures:
-                future.result()
+            await asyncio.gather(*self.tasks)
+            await self.tick(dispatch=False)
             if profile_path:
                 self.profile.save(profile_path)
         finally:
             self.closed = True
+            await self.client.api.close()
             if self.log:
                 self.log.close()
