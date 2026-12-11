@@ -29,6 +29,7 @@ async def main():
 
     def show(updates):
         nonlocal failed
+
         for row in updates:
             failed = failed or row['event'] == 'error' or row.get('finish') == 'length'
             if row['event'] == 'error':
@@ -40,19 +41,24 @@ async def main():
     try:
         for agent, prompt in INITIAL_PROMPTS.items():
             await runner.prompt(agent, prompt)
+
         if INTERACTIVE:
             print('Enter: a your prompt\n/done a marks a task finished. /quit drains submitted work and exits.', flush=True)
             threading.Thread(target=read_input, daemon=True).start()
+
         quitting = not INTERACTIVE
+
         while True:
             show(await runner.tick())
             if quitting and not runner.requests:
                 break
+
             if not quitting:
                 try:
                     line, sent_at = inputs.get_nowait()
                 except queue.Empty:
                     line = ''
+
                 if line:
                     command, _, text = line.partition(' ')
                     try:
@@ -64,11 +70,13 @@ async def main():
                             await runner.prompt(command, text, sent_at)
                     except (KeyError, ValueError, OSError, httpx.HTTPError) as exc:
                         print(f'Could not accept prompt: {exc}', flush=True)
+
             await asyncio.sleep(.02)
     except (KeyboardInterrupt, asyncio.CancelledError):
         print('\nWaiting for submitted requests to finish.', flush=True)
     finally:
         await runner.close()
+
     if not INTERACTIVE and failed:
         raise SystemExit(1)
 
