@@ -1,5 +1,3 @@
-"""Simulate shared and reserved inference pools without making model calls."""
-
 from dataclasses import dataclass, field
 import math
 

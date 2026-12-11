@@ -1,8 +1,3 @@
-"""Estimate follow-up counts from completed workflows.
-
-Fit on calibration runs only. The end of a SWE-chat file does not tell us
-whether the task finished."""
-
 from dataclasses import dataclass
 import math
 import statistics

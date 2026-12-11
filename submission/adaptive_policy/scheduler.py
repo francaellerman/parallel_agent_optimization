@@ -1,12 +1,3 @@
-"""Earlier single-server policy, kept for reproducing the first experiments.
-
-Compare admission and review choices by simulating a few phase changes. Estimate
-work beyond that horizon from the learned models. Future turns reuse current
-prompt metadata and assume no cache hits.
-
-The cap limits our outstanding calls. Lowering it lets existing calls finish;
-it does not change max_num_batched_tokens or generation settings."""
-
 from dataclasses import asdict, dataclass, replace
 import hashlib
 import itertools
@@ -134,7 +125,6 @@ class Scheduler:
         self.service = service if service is not None else ServiceModel()
         self.population = population
         if population is not None:
-            # Reuse this user's profile so completed observations affect the next decision.
             self.beliefs = replace(self.beliefs, output=population.output,
                                   tool=population.tool if population.tool is not None else self.beliefs.tool,
                                   call_outcomes=population.call_outcomes if population.call_outcomes is not None else self.beliefs.call_outcomes)
@@ -148,7 +138,6 @@ class Scheduler:
         self.aging_s, self.switch_margin_s = aging_s, switch_margin_s
 
     def _rng(self, sample, key, stage, index=0):
-        # Use the same random draws when comparing actions.
         value = f"{self.seed}:{sample}:{key}:{stage}:{index}".encode()
         return random.Random(int.from_bytes(hashlib.sha256(value).digest()[:8], "big"))
 
@@ -183,19 +172,14 @@ class Scheduler:
         forced_review = waiting[0].id if waiting and snapshot.now_s - waiting[0].since_s >= self.aging_s else None
         reviews = [None] if human_busy or not waiting else ([forced_review] if forced_review else [a.id for a in waiting])
         if self.population and reviews != [None]:
-            # Recorded windows cannot tell us how changing the review order affects the user.
             reviews = [waiting[0].id]
         results = []
         for cap in range(1, 5):
             slots = max(0, cap - running)
             for count in range(min(slots, len(ready)) + 1):
                 for subset in itertools.combinations([a.id for a in ready], count):
-                    # Human activity and external tools must not leave inference
-                    # idle when an independent request is eligible to run.
                     if running == 0 and ready and not subset:
                         continue
-                    # An overdue request gets the next available physical slot,
-                    # including raising a lower cap. Running work is never evicted.
                     if forced_ready and running < 4 and forced_ready not in subset:
                         continue
                     for review in reviews:
@@ -224,13 +208,8 @@ class Scheduler:
 
     @staticmethod
     def reserve(snapshot, decision, *, begin_review=None):
-        """Atomically reserve admissions before dispatch, rejecting stale decisions.
-
-        This pure function returns a new snapshot. The caller must replace its
-        state under a lock before dispatching requests. Release a reservation on
-        dispatch failure. begin_review is an ACTUAL user focus event, optionally
-        overriding review_next; a recommendation alone never starts attention.
-        """
+        # Replace the snapshot under a lock before dispatch; release it on failure.
+        # begin_review must come from user activity, not a recommendation.
         if snapshot.fingerprint() != decision.snapshot_fingerprint:
             raise ValueError("stale decision: replan against the current snapshot")
         ready = {a.id for a in Scheduler._ready(snapshot.agents)}
@@ -249,7 +228,6 @@ class Scheduler:
                 a = replace(a, phase="running", since_s=snapshot.now_s, generated_tokens=0,
                             prefill_done=False, metadata=replace(a.metadata, response_tokens=0))
             if a.id == begin_review:
-                # Starting to look at an item does not restart its burden window.
                 a = replace(a, phase="reviewing", since_s=(a.since_s if decision.human_timing == "response_window"
                                                           else snapshot.now_s))
             agents.append(a)
@@ -260,8 +238,6 @@ class Scheduler:
         time = snapshot.now_s
         b, service = self.beliefs, self.service
         human_phases = ("reviewing", "waiting_review") if self.population else ("reviewing",)
-        # Draw transition probabilities once per hypothetical session, preserving
-        # uncertainty in the user's completion rate rather than only its mean.
         q = self._rng(sample, "user", "outcomes").betavariate(*b.review_outcomes)
         rng = self._rng(sample, "server", "outcomes")
         counts = [rng.gammavariate(x, 1) if x else 0.0 for x in b.call_outcomes]
@@ -364,11 +340,6 @@ class Scheduler:
         return time - snapshot.now_s + self._tail(jobs, cap)
 
     def _tail(self, jobs, cap):
-        """Mean-work bootstrap: max of human load, GPU load, dependency paths.
-
-        This is a terminal heuristic, not a proof of optimality or a guaranteed
-        lower bound. It prevents a short horizon from ignoring unfinished tasks.
-        """
         b, s = self.beliefs, self.service
         review, tool, done = [v / sum(b.call_outcomes) for v in b.call_outcomes]
         q = b.review_outcomes[0] / sum(b.review_outcomes)

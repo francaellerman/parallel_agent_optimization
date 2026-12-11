@@ -1,7 +1,3 @@
-"""Earlier shared-service policy, kept for reproducing the budget experiments.
-
-Admit ready work unless the forecast gives a consistent reason to delay it."""
-
 from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import itertools
@@ -219,7 +215,6 @@ class SharedScheduler:
     def estimate(self, model, features, state, sample, key, elapsed=0.):
         if sample >= 3:
             return model.sample(features, self.rng(state, sample, key), elapsed)
-        # Paired middle/short/long cases, including opposing timings across agents.
         flip = hashlib.sha256(key.encode()).digest()[0] % 2
         quantile = .5 if sample == 0 else (.2 if (sample + flip) % 2 else .8)
         mu, sigma = model.predict(features)
@@ -242,8 +237,6 @@ class SharedScheduler:
         reserved = [r for r in jobs if (backend if r.id in admitted else r.backend) == "reserved"]
         if not reserved:
             return shared
-        # Drain declared maximum outputs on dedicated capacity. This reserves
-        # parallel execution cost, not the cost of serializing every request.
         engine = Engine(self.service, self.prices)
         engine.now = state.now
         engine.leased_at, engine.ready_at = state.leased_at, state.reserved_ready_at
@@ -329,7 +322,6 @@ class SharedScheduler:
         return delay + job.context / self.service.prefill_tokens_per_s + job.output * self.service.step_seconds([job.context])
 
     def forecast(self, state, cap, backend, order, sample):
-        # Simulate the current requests and at most one following response each.
         engine = Engine(self.service, self.prices, capacity=state.shared.capacity)
         engine.now = state.now
         engine.leased_at, engine.ready_at = state.leased_at, state.reserved_ready_at
@@ -409,7 +401,6 @@ class SharedScheduler:
                 job.submitted_at = engine.now
                 engine.submit(job)
             if not engine.active() and not waiting and not scheduled:
-                # Future shared token bills are already in future_reserve.
                 return max(finish.values(), default=state.now) - state.now, max(0., engine.cost - initial_cost - future_cost)
             next_time = min(engine.next_event(), min((t for t, _ in scheduled), default=math.inf), arrival)
             if not math.isfinite(next_time) or next_time <= engine.now + 1e-8:
@@ -426,7 +417,6 @@ class SharedScheduler:
                 if turn is not None:
                     delay, following = turn
                     scheduled.append((engine.now + delay, following))
-        # A truncated forecast cannot justify withholding real work.
         return math.inf, math.inf
 
     def decide(self, state):
@@ -503,7 +493,6 @@ class SharedScheduler:
             selection["reason"] = "planning_limit" if timed_out else "forecast_incomplete"
         feasible = [c for c in candidates if c["fits"]] if self.weight is None else candidates
         if not feasible:
-            # A future-cost estimate cannot strand affordable current work.
             feasible = candidates
             best = baseline
             if best is None and feasible:
@@ -544,7 +533,6 @@ class SharedScheduler:
         release = state.leased_at is not None and not reserved_busy and not (backend == "reserved" and admit)
         if release and any(r.phase != "done" for r in state.requests):
             age = state.now - state.leased_at
-            # Keep already-paid capacity until the next watchdog, at no extra charge.
             if age + self.watchdog_s <= self.prices.minimum_lease_s:
                 release = False
         if release and not ready:

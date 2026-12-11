@@ -1,7 +1,3 @@
-"""Fitted SWE-chat estimates with a separate copy for each user.
-
-Human windows include waiting and interruptions, not just active review."""
-
 from dataclasses import asdict, dataclass, field
 import copy
 import json
@@ -39,11 +35,7 @@ class Population:
         return copy.deepcopy(self)
 
     def observe_window(self, *, event_id, metadata, window_started_s, prompt_sent_s):
-        """Update after the user replies, using the previous prompt and response.
-
-        Those lengths were known when the window opened. The new prompt is not
-        a feature. Windows for different agents may overlap.
-        """
+        # Use the previous prompt and response lengths, known when the window opened.
         positive(window_started_s, "window_started_s", allow_zero=True)
         positive(prompt_sent_s, "prompt_sent_s", allow_zero=True)
         positive(prompt_sent_s - window_started_s, "window duration")

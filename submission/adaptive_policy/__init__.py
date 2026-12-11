@@ -1,5 +1,3 @@
-"""Request scheduling, user estimates, and service cost models."""
-
 from .models import Beliefs, Metadata, ServiceModel
 from .routing import AgentState, Observation, Request, RoutingDecision, RoutingPolicy, ServiceState, SessionSnapshot
 from .scheduler import Agent, Decision, Scheduler, Snapshot

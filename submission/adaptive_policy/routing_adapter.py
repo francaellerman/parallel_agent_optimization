@@ -1,5 +1,3 @@
-"""Convert replay and live-run records into the current policy input."""
-
 from .routing import AgentState, Request, ServiceState, SessionSnapshot
 
 

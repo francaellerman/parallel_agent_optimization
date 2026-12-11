@@ -1,9 +1,3 @@
-"""Small models for output length, human time, and inference time.
-
-The defaults are starting estimates. Load fitted values for experiments.
-observe_review expects active review time; SWE-chat only supplies elapsed
-response windows. The models keep counts and timings, not chat text."""
-
 from dataclasses import asdict, dataclass, field
 import math
 
@@ -30,8 +24,6 @@ class Metadata:
             raise ValueError("invalid output limit or cache count")
         if self.prompt_tokens > self.input_tokens:
             raise ValueError("prompt_tokens cannot exceed the full input_tokens")
-        # A visible agent block may contain several API responses. Its length
-        # can exceed the per-call output limit for the next model request.
 
     def output_features(self):
         return (1.0, math.log1p(self.prompt_tokens / 128), math.log1p(self.turn))
@@ -42,11 +34,6 @@ class Metadata:
 
 @dataclass
 class LogRegression:
-    """Predict log duration or log token count from three features.
-
-    Track weights and their uncertainty. Completed observations update both.
-    The update assumes Gaussian weight uncertainty and fixed Gaussian noise.
-    """
 
     weights: list[float]
     covariance: list[list[float]] = field(default_factory=lambda: [
@@ -60,7 +47,6 @@ class LogRegression:
             raise ValueError("regression must have three coefficients")
         if not all(math.isfinite(x) for x in self.weights + sum(self.covariance, [])):
             raise ValueError("nonfinite regression coefficients")
-        # Cholesky check rejects corrupt saved profiles before they affect actions.
         lower = [[0.0] * 3 for _ in range(3)]
         for i in range(3):
             for j in range(i + 1):
@@ -100,7 +86,6 @@ class LogRegression:
         return max(0.0, elapsed * math.expm1(min(50, log_total - math.log(elapsed))))
 
     def sample(self, features, rng, elapsed=0.0):
-        """Sample a total size or duration larger than the progress already observed."""
         mu, sigma = self.predict(features)
         if elapsed <= 0:
             z = rng.gauss(0, 1)
@@ -111,7 +96,6 @@ class LogRegression:
                 while z < bound:
                     z = rng.gauss(0, 1)
             else:
-                # Stable normal-tail rejection sampler; no 1-CDF cancellation.
                 rate = (bound + math.sqrt(bound * bound + 4)) / 2
                 while True:
                     z = bound + rng.expovariate(rate)
@@ -130,12 +114,7 @@ class LogRegression:
         self.observations += 1
 
     def update_censored(self, features, lower_bound):
-        """Moment-matched Gaussian update for log(size) >= log(lower_bound).
-
-        Unlike the completed-data conjugate update, this posterior approximation
-        is not exact. A token-limit hit raises the size estimate without inventing
-        a final response length or treating it as successful task completion.
-        """
+        # A token-limit hit gives a lower bound, not a completed response length.
         positive(lower_bound, "censoring bound")
         mu, sigma = self.predict(features)
         z = (math.log(lower_bound) - mu) / sigma
@@ -152,7 +131,6 @@ class Beliefs:
     review: LogRegression = field(default_factory=lambda: LogRegression([math.log(20), 0.45, 0.1]))
     output: LogRegression = field(default_factory=lambda: LogRegression([math.log(256), 0.2, 0.0]))
     tool: LogRegression = field(default_factory=lambda: LogRegression([math.log(2), 0.0, 0.0]))
-    # Beta prior for task completion after review; Dirichlet for call transitions.
     review_outcomes: list[float] = field(default_factory=lambda: [2.0, 2.0])  # done, continue
     call_outcomes: list[float] = field(default_factory=lambda: [3.0, 1.0, 0.5])  # review, tool, done
     censored_outputs: int = 0
@@ -169,7 +147,6 @@ class Beliefs:
             raise ValueError("invalid censored output count")
 
     def observe_review(self, metadata, *, active_seconds=None, completed_task=None):
-        """One completed review, including a user override; never a whole window."""
         if completed_task is not None and type(completed_task) is not bool:
             raise ValueError("completed_task must be bool or None")
         if active_seconds is not None:
@@ -187,7 +164,7 @@ class Beliefs:
                 raise ValueError("a censored output must have observed tokens")
             self.output.update_censored(metadata.output_features(), output_tokens)
             self.censored_outputs += 1
-            return  # A token-limit termination is not evidence of a short successful answer.
+            return
         if finish_reason not in ("stop", "tool_calls"):
             raise ValueError("only successful or length-limited responses can be observed")
         self.output.update(metadata.output_features(), max(1, output_tokens))
@@ -211,13 +188,6 @@ class Beliefs:
 
 @dataclass(frozen=True)
 class ServiceModel:
-    """Uncalibrated, shared-server fluid approximation used ONLY for planning.
-
-    Each iteration shares overhead across requests. Decode uses one token per
-    decoding request; prefills share the remaining token budget. Prefill work
-    extends the iteration and slows concurrent decode. This is not vLLM or BLIS.
-    Cache hits must be supplied from known data; future hits are not invented.
-    """
 
     shared_step_s: float = 0.008
     per_request_step_s: float = 0.003
@@ -238,7 +208,7 @@ class ServiceModel:
                 + self.context_step_s_per_1k * sum(contexts) / 1024)
 
     def rates(self, jobs):
-        """jobs: (remaining_prefill, remaining_output, context); return token/s."""
+        # jobs: (remaining_prefill, remaining_output, context); returns token/s.
         if not jobs:
             return []
         decoding = sum(prefill <= 1e-8 for prefill, _, _ in jobs)

@@ -1,7 +1,3 @@
-"""Choose request order, admission limits, and optional reserved capacity.
-
-Decisions use current metadata and completed observations."""
-
 from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import itertools
@@ -286,7 +282,6 @@ class RoutingPolicy:
         return sorted((r for r in state.requests if not r.outstanding), key=key)
 
     def times(self, state, routes, caps, scale=1., maximum=False):
-        """Compare just the current wave; external work uses a calibrated typical size."""
         finishes = {}
         for s in state.services:
             rows = [r for r in state.requests if r.outstanding and r.backend_id == s.backend_id]
@@ -341,7 +336,6 @@ class RoutingPolicy:
         return probability * self.population.window.mean(meta.review_features()) * (2 - scale)
 
     def progress_time(self, state, routes, caps, scale=1.):
-        """Longest estimated next interaction cycle, with human windows overlapping."""
         finishes = self.times(state, routes, caps, scale)
         by_agent = {r.agent_id: r for r in state.requests}
         horizon = {}
@@ -395,7 +389,6 @@ class RoutingPolicy:
             if reserved.state == 'stopped':
                 rental = self.prices.lease(horizon + self.watchdog_s)
             else:
-                # paid_until includes prepaid or already committed minimum rental.
                 covered = max(state.now, reserved.paid_until or state.now)
                 rental = max(0., state.now + horizon + self.watchdog_s - covered) * self.prices.reserved_per_s
         return state.spent + state.committed + tokens + rental
@@ -419,7 +412,6 @@ class RoutingPolicy:
         known_load = services['shared'].load(state.now)['state'] != 'unknown'
         can_route = reserved.exclusive and (reserved.state == 'ready' or
                     reserved.state == 'stopped' and reserved.can_start)
-        # Compare all route subsets (at most 16), then admission caps on the chosen route.
         if ready and can_route and known_load and allowance is not None and self.mode == 'adaptive':
             reference_routes = dict(routes)
             for bits in itertools.product((False, True), repeat=len(ready)):
@@ -444,7 +436,6 @@ class RoutingPolicy:
             if self.mode == 'reserved' or (load['queued'] or 0) >= 4:
                 routes = {r.request_id: 'reserved' for r in ready}
                 reason = self.mode + '_baseline'
-        # Only restrict new admissions if the current-wave estimate improves reliably.
         chosen_caps = dict(caps)
         if self.mode == 'adaptive' and known_load and ready and not any(state.now - r.ready_at >= self.max_wait_s for r in ready):
             for name, s in services.items():
@@ -457,7 +448,6 @@ class RoutingPolicy:
                         chosen_caps = trial_caps
                         reason = 'reduce_interference'
         caps = chosen_caps
-        # Defer optional paid work before refusing affordable shared progress.
         if self.cost(state, routes, caps) > state.budget + 1e-10:
             routes = {r.request_id: 'shared' for r in ready if services['shared'].state == 'ready'}
             reason = 'budget_fallback'
