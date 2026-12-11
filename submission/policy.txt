@@ -1,16 +1,17 @@
-run_policy.py: Settings and terminal chat for agents a, b, c and d.
-requirements-policy.txt: Python packages needed by the runner.
+File Descriptions:
+
+run_policy.py: Settings and terminal chat for the four agents.
+requirements-policy.txt: Packages needed to run the code.
 
 In adaptive_policy/:
-routing.py: Chooses which requests to send, their queue order and how many to allow at once; also compares shared and reserved service when available.
-live.py: Connects the policy to vLLM, streams replies and records timings in policy_runs/; this runner uses one server, with no reserved service or provider charges.
-models.py: Estimates response length, human windows and inference time, and updates the learned estimates.
-population.py: Loads, updates and saves the learned user profile.
-workload.py: Estimates follow-up frequency and context growth.
-prices.py: Calculates token and reserved-service costs.
-population.json: Trained starting values for the learned models.
-calibration.json: Measured inference timing and follow-up settings.
-__init__.py: Makes the policy classes available to import.
+policy.py: Decides which requests to send next, how many to send at once and whether to use shared or reserved service.
+vllm_runner.py: Sends requests to vLLM, reads replies and saves timings in policy_runs/. The current setup uses one server with costs set to zero and no reserved service.
+predictions.py: Estimates response length, human windows and inference time.
+user_model.py: Loads the trained models, updates them from the user's interactions and saves them.
+followups.py: Estimates how often a task needs another turn and how much the input grows.
+costs.py: Calculates token costs and reserved GPU costs.
+trained_models.json: Starting values for the trained models.
+timing_config.json: Measured inference timing and follow-up settings.
+__init__.py: Makes the classes available to import.
 
-With vLLM already serving LiquidAI/LFM3-1.7B, set BASE_URL and CAPACITY in run_policy.py to match the server, then from submission/ run `python -m pip install -r requirements-policy.txt` and `python run_policy.py`.
-Type `a your prompt` (or b, c, d), wait for that agent's reply before sending it another prompt, use `/done a` when its task is finished and `/quit` to exit.
+With vLLM serving LiquidAI/LFM3-1.7B, set BASE_URL and CAPACITY in run_policy.py to match the server, then from submission/ run `python -m pip install -r requirements-policy.txt` and `python run_policy.py`.

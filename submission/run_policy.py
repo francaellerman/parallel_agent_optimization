@@ -5,7 +5,7 @@ import threading
 
 import httpx
 
-from adaptive_policy.live import Runner
+from adaptive_policy.vllm_runner import Runner
 
 
 # Edit these before running the file.

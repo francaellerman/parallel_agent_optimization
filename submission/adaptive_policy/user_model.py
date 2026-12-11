@@ -3,7 +3,7 @@ import copy
 import json
 from pathlib import Path
 
-from .models import LogRegression
+from .predictions import LogRegression
 
 
 @dataclass

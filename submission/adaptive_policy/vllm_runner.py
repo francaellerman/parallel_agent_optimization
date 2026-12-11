@@ -8,11 +8,11 @@ import uuid
 import httpx
 from openai import AsyncOpenAI
 
-from .models import ServiceModel
-from .population import Population
-from .prices import Prices
-from .routing import AgentState, Observation, Request, RoutingPolicy, ServiceState, SessionSnapshot
-from .workload import Workload
+from .predictions import ServiceModel
+from .user_model import Population
+from .costs import Prices
+from .policy import AgentState, Observation, Request, RoutingPolicy, ServiceState, SessionSnapshot
+from .followups import Workload
 
 
 ROOT = Path(__file__).resolve().parent
@@ -21,8 +21,8 @@ MODEL = 'LiquidAI/LFM3-1.7B'
 
 class Runner:
     def __init__(self, base, capacity=4, max_tokens=512):
-        config = json.loads((ROOT / 'calibration.json').read_text())
-        self.profile = Population.load(ROOT / 'population.json')
+        config = json.loads((ROOT / 'timing_config.json').read_text())
+        self.profile = Population.load(ROOT / 'trained_models.json')
         self.policy = RoutingPolicy(self.profile, ServiceModel(**config['service']), Prices(0, 0, 0),
                                     workload=Workload(**config['continuation']))
 

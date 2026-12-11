@@ -4,8 +4,8 @@ import itertools
 import json
 import math
 
-from .models import Metadata, ServiceModel
-from .prices import Prices
+from .predictions import Metadata, ServiceModel
+from .costs import Prices
 
 
 @dataclass
