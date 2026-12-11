@@ -1,7 +1,4 @@
-import argparse
 import asyncio
-import json
-from pathlib import Path
 import queue
 import sys
 import threading
@@ -11,42 +8,32 @@ import httpx
 from adaptive_policy.live import Client, ROOT, Runner
 
 
+# Edit these before running the file.
+BASE_URL = 'http://127.0.0.1:8000'
+MODEL = None  # Detect the served model when None.
+AGENTS = ['a', 'b', 'c', 'd']
+CAPACITY = 4  # Match the server's max_num_seqs.
+MAX_TOKENS = 512
+CONTEXT_LIMIT = 8192
+SYSTEM = 'You are a helpful assistant.'
+POPULATION = ROOT / 'population.json'
+CALIBRATION = ROOT / 'calibration.json'
+INITIAL_PROMPTS = {}  # For example: {'a': 'Explain...', 'b': 'Compare...'}
+INTERACTIVE = True  # False runs INITIAL_PROMPTS and exits.
+LOG = None
+SAVE_PROFILE = None
+
+
 async def main():
-    ap = argparse.ArgumentParser(description='Run parallel chats through the policy on a vLLM server.')
-    ap.add_argument('--h', action='help', help=argparse.SUPPRESS)
-    ap.add_argument('--base-url', default='http://127.0.0.1:8000', help='server URL without /v1')
-    ap.add_argument('--model', help='served model name; detected if the server has one model')
-    ap.add_argument('--agents', nargs='+', default=['a', 'b', 'c', 'd'])
-    ap.add_argument('--capacity', type=int, choices=range(1, 5), default=4, help='server max_num_seqs')
-    ap.add_argument('--max-tokens', type=int, default=512)
-    ap.add_argument('--context-limit', type=int, default=8192)
-    ap.add_argument('--population', type=Path, default=ROOT / 'population.json')
-    ap.add_argument('--calibration', type=Path, default=ROOT / 'calibration.json')
-    ap.add_argument('--system', default='You are a helpful assistant.')
-    ap.add_argument('--prompts', type=Path, help='JSON object mapping agent IDs to initial prompts')
-    ap.add_argument('--once', action='store_true', help='exit after the initial prompts finish')
-    ap.add_argument('--log', type=Path, help='write prompts, responses, timestamps, and decisions as JSONL')
-    ap.add_argument('--save-profile', type=Path, help='save updated estimates on exit')
-    args = ap.parse_args()
-    if args.once and not args.prompts:
-        ap.error('--once needs --prompts')
-    if args.max_tokens < 1 or args.context_limit <= args.max_tokens:
-        ap.error('Context limit must leave room for a prompt and a positive output limit')
-    client = Client(args.base_url, args.model)
-    if not args.model:
+    client = Client(BASE_URL, MODEL)
+    if MODEL is None:
         models = (await client.api.models.list()).data
         if len(models) != 1:
-            ap.error('Specify --model when the server lists more than one model')
+            await client.api.close()
+            raise ValueError('Set MODEL to the served model name')
         client.model = models[0].id
-    prompts = json.loads(args.prompts.read_text()) if args.prompts else {}
-    if not isinstance(prompts, dict) or not set(prompts) <= set(args.agents):
-        ap.error('Initial prompts must map configured agent IDs to text')
-    if any(not isinstance(text, str) or not text.strip() for text in prompts.values()):
-        ap.error('Each initial prompt must be nonempty text')
-    if args.once and not prompts:
-        ap.error('--once needs at least one prompt')
-    runner = Runner(client, args.agents, capacity=args.capacity, context_limit=args.context_limit,
-                    population=args.population, calibration=args.calibration, system=args.system, log=args.log)
+    runner = Runner(client, AGENTS, capacity=CAPACITY, context_limit=CONTEXT_LIMIT,
+                    population=POPULATION, calibration=CALIBRATION, system=SYSTEM, log=LOG)
     inputs = queue.Queue()
 
     def read_input():
@@ -67,12 +54,12 @@ async def main():
                 print(f"\n{row['agent']} AGENT{label}\n\n{row['text']}\n", flush=True)
 
     try:
-        for agent, prompt in prompts.items():
-            await runner.prompt(agent, prompt, args.max_tokens)
-        if not args.once:
+        for agent, prompt in INITIAL_PROMPTS.items():
+            await runner.prompt(agent, prompt, MAX_TOKENS)
+        if INTERACTIVE:
             print('Enter: a your prompt\n/done a marks a task finished. /quit drains submitted work and exits.', flush=True)
             threading.Thread(target=read_input, daemon=True).start()
-        quitting = args.once
+        quitting = not INTERACTIVE
         while True:
             show(await runner.tick())
             if quitting and not runner.requests:
@@ -90,15 +77,15 @@ async def main():
                         elif command == '/done':
                             runner.finish(text.strip())
                         else:
-                            await runner.prompt(command, text, args.max_tokens, sent_at)
+                            await runner.prompt(command, text, MAX_TOKENS, sent_at)
                     except (KeyError, ValueError, OSError, httpx.HTTPError) as exc:
                         print(f'Could not accept prompt: {exc}', flush=True)
             await asyncio.sleep(.02)
     except (KeyboardInterrupt, asyncio.CancelledError):
         print('\nWaiting for submitted requests to finish.', flush=True)
     finally:
-        await runner.close(args.save_profile)
-    if args.once and failed:
+        await runner.close(SAVE_PROFILE)
+    if not INTERACTIVE and failed:
         raise SystemExit(1)
 
 
