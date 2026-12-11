@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from .models import positive
 
 
-@dataclass(frozen=True)
+@dataclass
 class Prices:
     input_per_million: float = 0.20
     output_per_million: float = 0.60

@@ -8,7 +8,7 @@ from .models import Metadata, ServiceModel
 from .prices import Prices
 
 
-@dataclass(frozen=True)
+@dataclass
 class Request:
     request_id: str
     agent_id: str
@@ -27,17 +27,12 @@ class Request:
     progress_observed_at: float | None = None
     cached_tokens_by_backend: dict = field(default_factory=dict)
 
-    @property
     def metadata(self):
         return Metadata(self.prompt_tokens, self.input_tokens, turn=self.turn_index,
                         max_output_tokens=self.max_output_tokens)
 
-    @property
-    def outstanding(self):
-        return self.status != 'ready'
 
-
-@dataclass(frozen=True)
+@dataclass
 class AgentState:
     agent_id: str
     phase: str
@@ -48,7 +43,7 @@ class AgentState:
     last_response_tokens: int = 0
 
 
-@dataclass(frozen=True)
+@dataclass
 class ServiceState:
     backend_id: str
     state: str
@@ -75,7 +70,7 @@ class ServiceState:
                 'external_queued': None if queued is None or self.our_queued is None else queued - self.our_queued}
 
 
-@dataclass(frozen=True)
+@dataclass
 class SessionSnapshot:
     session_id: str
     now: float
@@ -99,7 +94,7 @@ class SessionSnapshot:
         return cls(**data)
 
 
-@dataclass(frozen=True)
+@dataclass
 class Observation:
     event_id: str
     kind: str
@@ -114,13 +109,13 @@ class Observation:
     first_token_at: float | None = None
 
 
-@dataclass(frozen=True)
+@dataclass
 class Submission:
     request_id: str
     backend_id: str
 
 
-@dataclass(frozen=True)
+@dataclass
 class RoutingDecision:
     based_on_revision: int
     fingerprint: str
@@ -170,11 +165,11 @@ class RoutingPolicy:
         done = r.generated_tokens or 0
         if maximum:
             return r.max_output_tokens - done
-        predicted = self.population.output.remaining_mean(r.metadata.output_features(), done)
+        predicted = self.population.output.remaining_mean(r.metadata().output_features(), done)
         return max(0., min(r.max_output_tokens - done, predicted * scale))
 
     def order(self, state):
-        ready = [r for r in state.requests if not r.outstanding]
+        ready = [r for r in state.requests if r.status == 'ready']
         if self.mode != 'adaptive':
             return sorted(ready, key=lambda r: (r.ready_at, r.request_id))
 
@@ -189,7 +184,7 @@ class RoutingPolicy:
     def times(self, state, routes, caps, scale=1., maximum=False):
         finishes = {}
         for s in state.services:
-            rows = [r for r in state.requests if r.outstanding and r.backend_id == s.backend_id]
+            rows = [r for r in state.requests if r.status != 'ready' and r.backend_id == s.backend_id]
             rows += [r for r in self.order(state) if routes.get(r.request_id) == s.backend_id]
             if not rows:
                 continue
@@ -200,7 +195,7 @@ class RoutingPolicy:
             queued = queued if queued is not None else (load['queued'] or 0)
             if s.exclusive:
                 ext = queued = 0
-            cap = max(caps[s.backend_id], sum(r.outstanding for r in rows))
+            cap = max(caps[s.backend_id], sum(r.status != 'ready' for r in rows))
             cap = max(1, min(s.sequence_capacity, cap))
             width = min(s.sequence_capacity, max(1, min(cap, len(rows)) + ext))
             context = max([r.input_tokens for r in rows] + [self.background_input if ext else 0])
@@ -237,7 +232,7 @@ class RoutingPolicy:
             return 0.
         probability = (self.workload.continued + 1) / (self.workload.completed + self.workload.continued + 2)
         response = int((request.generated_tokens or 0) + self.remaining(request, scale))
-        meta = replace(request.metadata, response_tokens=response)
+        meta = replace(request.metadata(), response_tokens=response)
         return probability * self.population.window.mean(meta.review_features()) * (2 - scale)
 
     def progress_time(self, state, routes, caps, scale=1.):
@@ -283,9 +278,9 @@ class RoutingPolicy:
         reserved = next(s for s in state.services if s.backend_id == 'reserved')
         tokens = 0.
         for r in state.requests:
-            backend = r.backend_id if r.outstanding else routes.get(r.request_id)
+            backend = r.backend_id if r.status != 'ready' else routes.get(r.request_id)
             if backend == 'shared':
-                tokens += self.prices.tokens(0 if r.outstanding else r.input_tokens,
+                tokens += self.prices.tokens(0 if r.status != 'ready' else r.input_tokens,
                                             r.max_output_tokens - (r.generated_tokens or 0))
         worst = self.times(state, routes, caps, maximum=True)
         backends = {r.request_id: routes.get(r.request_id) or r.backend_id for r in state.requests}
@@ -365,12 +360,12 @@ class RoutingPolicy:
             action = 'start'
             self.reserved_queue = targets
         elif reserved.state in ('starting', 'ready'):
-            active = any(r.outstanding and r.backend_id == 'reserved' for r in state.requests)
+            active = any(r.status != 'ready' and r.backend_id == 'reserved' for r in state.requests)
             prepaid = (reserved.paid_until or 0) >= state.now + self.watchdog_s
             action = 'keep' if active or targets or prepaid else 'release'
         submit = []
         for name, s in services.items():
-            slots = max(0, caps[name] - sum(r.outstanding and r.backend_id == name for r in state.requests))
+            slots = max(0, caps[name] - sum(r.status != 'ready' and r.backend_id == name for r in state.requests))
             ordered = ready
             assigned = sum(routes.get(r.request_id) == name for r in ready)
             load = s.load(state.now)
@@ -382,7 +377,7 @@ class RoutingPolicy:
                     slots -= 1
         submitted = {s.request_id for s in submit}
         queue = tuple(r.request_id for r in ready if r.request_id not in submitted)
-        blocked = bool(ready and not routes and not any(r.outstanding for r in state.requests))
+        blocked = bool(ready and not routes and not any(r.status != 'ready' for r in state.requests))
         best, horizons = self.progress_time(state, routes, caps)
         diagnostics = {'policy_version': self.version, 'predicted_interaction_horizon_s': best,
                        'baseline_interaction_horizon_s': base, 'agent_horizons_s': horizons,
@@ -392,18 +387,18 @@ class RoutingPolicy:
                        'reserved_targets': sorted(targets)}
         return RoutingDecision(state.revision, state.fingerprint(), caps, tuple(submit), queue, action, reason, diagnostics)
 
-    @staticmethod
-    def validate_decision(state, decision):
-        if state.revision != decision.based_on_revision or state.fingerprint() != decision.fingerprint:
-            raise ValueError('stale decision; take a new snapshot')
-        ready = {r.request_id for r in state.requests if not r.outstanding}
-        ids = [s.request_id for s in decision.submit]
-        if len(set(ids)) != len(ids) or not set(ids) <= ready:
-            raise ValueError('submission is duplicated or not ready')
-        for service in state.services:
-            name = service.backend_id
-            selected = sum(s.backend_id == name for s in decision.submit)
-            current = sum(r.outstanding and r.backend_id == name for r in state.requests)
-            cap = min(decision.max_outstanding[name], service.sequence_capacity)
-            if selected and (service.state != 'ready' or selected + current > cap):
-                raise ValueError('service is unavailable or admission exceeds cap')
+
+def validate_decision(state, decision):
+    if state.revision != decision.based_on_revision or state.fingerprint() != decision.fingerprint:
+        raise ValueError('stale decision; take a new snapshot')
+    ready = {r.request_id for r in state.requests if r.status == 'ready'}
+    ids = [s.request_id for s in decision.submit]
+    if len(set(ids)) != len(ids) or not set(ids) <= ready:
+        raise ValueError('submission is duplicated or not ready')
+    for service in state.services:
+        name = service.backend_id
+        selected = sum(s.backend_id == name for s in decision.submit)
+        current = sum(r.status != 'ready' and r.backend_id == name for r in state.requests)
+        cap = min(decision.max_outstanding[name], service.sequence_capacity)
+        if selected and (service.state != 'ready' or selected + current > cap):
+            raise ValueError('service is unavailable or admission exceeds cap')

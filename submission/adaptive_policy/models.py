@@ -7,7 +7,13 @@ def positive(value, name, allow_zero=False):
         raise ValueError(f"{name} must be finite and {'nonnegative' if allow_zero else 'positive'}")
 
 
-@dataclass(frozen=True)
+def _log_survival(z):
+    if z < 8:
+        return math.log(0.5 * math.erfc(z / math.sqrt(2)))
+    return -z * z / 2 - math.log(z) - math.log(2 * math.pi) / 2 + math.log(1 - 1 / z**2 + 3 / z**4)
+
+
+@dataclass
 class Metadata:
     prompt_tokens: int
     input_tokens: int
@@ -52,18 +58,12 @@ class LogRegression:
         mu, sigma = self.predict(features)
         return math.exp(min(50, mu + sigma * sigma / 2))
 
-    @staticmethod
-    def _log_survival(z):
-        if z < 8:
-            return math.log(0.5 * math.erfc(z / math.sqrt(2)))
-        return -z * z / 2 - math.log(z) - math.log(2 * math.pi) / 2 + math.log(1 - 1 / z**2 + 3 / z**4)
-
     def remaining_mean(self, features, elapsed):
         if elapsed <= 0:
             return self.mean(features)
         mu, sigma = self.predict(features)
         z = (math.log(elapsed) - mu) / sigma
-        log_total = mu + sigma * sigma / 2 + self._log_survival(z - sigma) - self._log_survival(z)
+        log_total = mu + sigma * sigma / 2 + _log_survival(z - sigma) - _log_survival(z)
         return max(0.0, elapsed * math.expm1(min(50, log_total - math.log(elapsed))))
 
 
@@ -81,7 +81,7 @@ class LogRegression:
         positive(lower_bound, "censoring bound")
         mu, sigma = self.predict(features)
         z = (math.log(lower_bound) - mu) / sigma
-        ratio = math.exp(-z * z / 2 - math.log(2 * math.pi) / 2 - self._log_survival(z))
+        ratio = math.exp(-z * z / 2 - math.log(2 * math.pi) / 2 - _log_survival(z))
         cov_x = [sum(row[j] * features[j] for j in range(3)) for row in self.covariance]
         self.weights = [w + c * ratio / sigma for w, c in zip(self.weights, cov_x)]
         reduction = min(1.0, max(0.0, ratio * (ratio - z))) / sigma**2
@@ -89,7 +89,7 @@ class LogRegression:
                             for j in range(3)] for i in range(3)]
 
 
-@dataclass(frozen=True)
+@dataclass
 class ServiceModel:
     shared_step_s: float = 0.008
     per_request_step_s: float = 0.003

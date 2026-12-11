@@ -113,10 +113,10 @@ class Runner:
         agent, state = r.agent_id, self.agents[r.agent_id]
         if kind == 'completed':
             output = data['usage']['completion_tokens']
-            self.observations.append(Observation(key, 'request_completed', agent, data['ended'], r.metadata,
+            self.observations.append(Observation(key, 'request_completed', agent, data['ended'], r.metadata(),
                 request_id=key, output_tokens=output, finish_reason=finish, backend_id='shared'))
             self.history[agent] = self.messages[key] + [{'role': 'assistant', 'content': data['text']}]
-            self.last_response[agent] = replace(r.metadata, response_tokens=output)
+            self.last_response[agent] = replace(r.metadata(), response_tokens=output)
             state = replace(state, completed_turns=state.completed_turns + 1,
                             last_prompt_tokens=r.prompt_tokens, last_response_tokens=output)
         else:
