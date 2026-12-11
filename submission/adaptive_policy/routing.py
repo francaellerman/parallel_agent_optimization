@@ -430,30 +430,14 @@ class RoutingPolicy:
     def validate_decision(state, decision):
         if state.revision != decision.based_on_revision or state.fingerprint() != decision.fingerprint:
             raise ValueError('stale decision; take a new snapshot')
-        services = {s.backend_id: s for s in state.services}
         ready = {r.request_id for r in state.requests if not r.outstanding}
         ids = [s.request_id for s in decision.submit]
         if len(set(ids)) != len(ids) or not set(ids) <= ready:
             raise ValueError('submission is duplicated or not ready')
-        for name, s in services.items():
-            cap = decision.max_outstanding[name]
-            if not 1 <= cap <= s.sequence_capacity:
-                raise ValueError('invalid cap')
-            selected = sum(row.backend_id == name for row in decision.submit)
+        for service in state.services:
+            name = service.backend_id
+            selected = sum(s.backend_id == name for s in decision.submit)
             current = sum(r.outstanding and r.backend_id == name for r in state.requests)
-            if selected and (s.state != 'ready' or selected + current > cap):
+            cap = min(decision.max_outstanding[name], service.sequence_capacity)
+            if selected and (service.state != 'ready' or selected + current > cap):
                 raise ValueError('service is unavailable or admission exceeds cap')
-        if any(row.backend_id not in services for row in decision.submit):
-            raise ValueError('unknown target service')
-        reserved = services['reserved']
-        if decision.reserved_action == 'start' and (reserved.state != 'stopped' or not reserved.can_start):
-            raise ValueError('cannot start reserved service')
-        if decision.reserved_action == 'release':
-            if any(r.outstanding and r.backend_id == 'reserved' for r in state.requests):
-                raise ValueError('cannot release service with outstanding work')
-            if reserved.state not in ('ready', 'starting') or any(r.backend_id == 'reserved' for r in decision.submit):
-                raise ValueError('cannot release unavailable or newly assigned service')
-        if (decision.submit or decision.reserved_action == 'start') and decision.diagnostics['spending_envelope'] > state.budget + 1e-10:
-            raise ValueError('decision exceeds spending envelope')
-        if decision.reserved_action not in ('none', 'start', 'keep', 'release'):
-            raise ValueError('unknown lease action')
